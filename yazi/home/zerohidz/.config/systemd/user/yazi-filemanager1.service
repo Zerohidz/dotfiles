@@ -1,0 +1,11 @@
+[Unit]
+Description=Yazi FileManager1 D-Bus Service
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/home/zerohidz/.local/bin/yazi-filemanager1
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target
