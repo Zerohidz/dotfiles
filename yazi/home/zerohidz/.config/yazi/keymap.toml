@@ -6,6 +6,11 @@
 [mgr]
 
 keymap = [
+  # custom
+  {on  = "<C-t>",     run  = "shell --orphan -- ghostty",  desc = "Open Ghostty here"},
+
+  { on = "ç",       run = '''shell -- ripdrag --no-click --and-exit --icon-size 64 --target --all "$@"''', desc = "Fotoğrafı ripdrag ile sürükle" },
+
 	{ on = "<Esc>", run = "escape",             desc = "Exit visual mode, clear selection, or cancel search" },
 	{ on = "<C-[>", run = "escape",             desc = "Exit visual mode, clear selection, or cancel search" },
 	{ on = "q",     run = "quit",               desc = "Quit the process" },
@@ -78,7 +83,7 @@ keymap = [
 	{ on = "a",         run = "create",                      desc = "Create a file (ends with / for directories)" },
 	{ on = "r",         run = "rename --cursor=before_ext",  desc = "Rename selected file(s)" },
 	{ on = ";",         run = "shell --interactive",         desc = "Run a shell command" },
-	{ on = ":",         run = "shell --block --interactive", desc = "Run a shell command (block until finishes)" },
+	{ on = ":",         run = "find --previous --smart",     desc = "Find previous file" },
 	{ on = "<C-h>",     run = "hidden toggle",               desc = "Toggle the visibility of hidden files" },
 	{ on = "s",         run = "search --via=fd",             desc = "Search files by name via fd" },
 	{ on = "S",         run = "search --via=rg",             desc = "Search files by content via ripgrep" },
@@ -153,6 +158,28 @@ keymap = [
 
 	# Tasks
 	{ on = "w", run = "tasks:show", desc = "Show task manager" },
+
+	# Turkish Q layout equivalents
+	{ on = "ş",          run = "shell --interactive",                             desc = "Run a shell command" },
+	{ on = "Ş",          run = "shell --block --interactive",                     desc = "Run a shell command (block until finishes)" },
+	{ on = ".",          run = "find --smart",                                    desc = "Find next file" },
+	{ on = "ğ",          run = "tab_switch -1 --relative",                       desc = "Switch to previous tab" },
+	{ on = "ü",          run = "tab_switch 1 --relative",                        desc = "Switch to next tab" },
+	{ on = "Ğ",          run = "tab_swap -1",                                    desc = "Swap current tab with previous tab" },
+	{ on = "Ü",          run = "tab_swap 1",                                     desc = "Swap current tab with next tab" },
+	{ on = [ "ö", "m" ], run = [ "sort mtime --reverse=no", "linemode mtime" ],  desc = "Sort by modified time" },
+	{ on = [ "ö", "M" ], run = [ "sort mtime --reverse=yes", "linemode mtime" ], desc = "Sort by modified time (reverse)" },
+	{ on = [ "ö", "b" ], run = [ "sort btime --reverse=no", "linemode btime" ],  desc = "Sort by birth time" },
+	{ on = [ "ö", "B" ], run = [ "sort btime --reverse=yes", "linemode btime" ], desc = "Sort by birth time (reverse)" },
+	{ on = [ "ö", "e" ], run = "sort extension --reverse=no",                    desc = "Sort by extension" },
+	{ on = [ "ö", "E" ], run = "sort extension --reverse=yes",                   desc = "Sort by extension (reverse)" },
+	{ on = [ "ö", "a" ], run = "sort alphabetical --reverse=no",                 desc = "Sort alphabetically" },
+	{ on = [ "ö", "A" ], run = "sort alphabetical --reverse=yes",                desc = "Sort alphabetically (reverse)" },
+	{ on = [ "ö", "n" ], run = "sort natural --reverse=no",                      desc = "Sort naturally" },
+	{ on = [ "ö", "N" ], run = "sort natural --reverse=yes",                     desc = "Sort naturally (reverse)" },
+	{ on = [ "ö", "s" ], run = [ "sort size --reverse=no", "linemode size" ],    desc = "Sort by size" },
+	{ on = [ "ö", "S" ], run = [ "sort size --reverse=yes", "linemode size" ],   desc = "Sort by size (reverse)" },
+	{ on = [ "ö", "r" ], run = "sort random --reverse=no",                       desc = "Sort randomly" },
 
 	# Help
 	{ on = "~",    run = "help", desc = "Open help" },
