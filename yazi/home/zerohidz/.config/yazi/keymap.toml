@@ -8,6 +8,7 @@
 keymap = [
   # custom
   {on  = "<C-t>",     run  = "shell --orphan -- ghostty",  desc = "Open Ghostty here"},
+  {on  = "<C-n>",     run  = '''shell --orphan -- nautilus "$PWD"''',  desc = "Open Nautilus here"},
 
   { on = "ç",       run = '''shell -- ripdrag --no-click --and-exit --icon-size 64 --target --all "$@"''', desc = "Fotoğrafı ripdrag ile sürükle" },
 
