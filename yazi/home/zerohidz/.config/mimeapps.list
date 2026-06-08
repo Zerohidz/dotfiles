@@ -51,8 +51,12 @@ text/markdown=codium.desktop
 x-scheme-handler/webcal=chromium.desktop
 inode/directory=yazi-alacritty.desktop
 x-scheme-handler/claude-cli=claude-code-url-handler.desktop
+application/json=neovide.desktop
+text/x-csharp=neovide.desktop
 
 [Added Associations]
 application/x-desktop=codium.desktop;nvim.desktop;
 text/markdown=codium.desktop;
 application/x-zerosize=nvim.desktop;
+application/json=neovide.desktop;
+text/x-csharp=neovide.desktop;
