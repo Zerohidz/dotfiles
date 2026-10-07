@@ -1,14 +1,58 @@
 #!/usr/bin/env bash
-# tmux C-n: pane'de nvim/vim çalışıyorsa ona geçir; claude çalışıyorsa claude-nav
-# key table'ına gir (Neovide'daki terminal normal mod karşılığı); yoksa tam history dump aç.
-pane_id="$1"
+# C-n: editor > foreground CLI navigation > plain-shell scrollback.
+set -u
+pane_id="${1:?pane id required}"
+client_name="${2:?client name required}"
 pane_tty=$(tmux display-message -p -t "$pane_id" '#{pane_tty}')
-procs=$(ps -o state=,comm=,args= -t "$pane_tty" 2>/dev/null | grep -vE '^[TXZ]')
-
-if grep -iqE '^\S+ +(\S+/)?g?(view|l?n?vim?x?)(diff)?( |$)' <<<"$procs"; then
-  tmux send-keys -t "$pane_id" C-n
-elif grep -qE '(^|[ /])claude( |$)' <<<"$procs"; then
-  tmux switch-client -T claude-nav
-else
-  "$HOME/.config/tmux/dump-scrollback.sh" "$pane_id"
+# tpgid is the terminal foreground process group (Linux and macOS ps).
+# Zero/-1 means unavailable: keep executable/state checks as a fallback.
+procs=$(ps -o state=,pgid=,tpgid=,pid=,comm=,args= -t "$pane_tty" 2>/dev/null)
+agent=$(awk -v identity="${3:-}" '
+function basename(path) { sub(/^.*\//, "", path); return path }
+{
+  if ($1 ~ /[TXZ]/ || ($3 > 0 && $2 != $3)) next
+  executable = basename($5)
+  if (executable ~ /^g?(view|l?n?vim?x?)(diff)?$/) { vim = 1; next }
+  if (executable == "claude") claude = 1
+  first = 7
+  if (executable == "node" || executable == "nodejs") {
+    # args starts with argv[0]; only the first script argument identifies a CLI.
+    # Node options requiring values are skipped explicitly, never arbitrary args.
+    while (first <= NF && $first ~ /^-/) {
+      if ($first ~ /^(--require|-r|--import|--loader|--experimental-loader)$/) first += 2
+      else if ($first ~ /^(--eval|-e|--print|-p)$/) { first = NF + 1; break }
+      else first++
+    }
+    if (basename($first) == "claude" || basename($first) == "claude.js") claude = 1
+    if (basename($first) != "codex" && basename($first) != "codex.js") next
+    first++
+  } else if (executable != "codex") next
+  interactive = 1
+  for (i = first; i <= NF; i++) {
+    if ($i ~ /^(exec|e|review|app-server|app-server-bridge|exec-server|mcp|mcp-server|login|logout|completion|debug|apply|a|sandbox|features|help|cloud|update|doctor|archive|delete|unarchive|agents|plugin|app|queue|migrate-rollouts|remote-control)$/) {
+      interactive = 0
+      break
+    }
+    # First positional argument can be a prompt, not a subcommand.
+    if ($i == "--") break
+    if ($i ~ /^(--help|-h|--version|-V)$/) { interactive = 0; break }
+    if ($i !~ /^-/) break
+    if ($i ~ /^(--config|-c|--profile|-p|--model|-m|--sandbox|-s|--ask-for-approval|-a|--cd|-C|--image|-i|--add-dir|--enable|--disable|--remote|--remote-auth-token-env|--local-provider)$/) i++
+  }
+  if (interactive) { codex = 1; codex_pid = $4 }
+}
+END { if (vim) print "vim"; else if (claude) print "claude"; else if (codex) print (identity == "identity" ? codex_pid : "codex") }
+' <<<"$procs")
+if [[ "${3:-}" == identity ]]; then
+  if [[ "$agent" =~ ^[0-9]+$ ]]; then
+    started=$(ps -p "$agent" -o lstart= 2>/dev/null)
+    [[ -n "$started" ]] && printf '%s:%s\n' "$agent" "$started"
+  fi
+  exit 0
 fi
+case "$agent" in
+  vim) tmux send-keys -t "$pane_id" C-n ;;
+  claude) tmux switch-client -c "$client_name" -T claude-nav ;;
+  codex) tmux switch-client -c "$client_name" -T codex-nav ;;
+  *) "$HOME/.config/tmux/dump-scrollback.sh" "$pane_id" ;;
+esac

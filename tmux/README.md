@@ -1,0 +1,48 @@
+# Terminal navigation
+
+`C-n` forwards to a foreground Vim/Neovim first. In Claude Code it enters the
+existing `claude-nav` table; in interactive Codex it enters `codex-nav` and the
+status bar displays `NAV`. In a plain shell it opens the existing scrollback pager.
+
+Codex uses its native fullscreen transcript controls:
+
+| NAV key | Native key |
+| --- | --- |
+| `C-u`, `k` | PageUp |
+| `C-d`, `j` | PageDown |
+| `gg` | Ctrl+Home |
+| `G` | Ctrl+End |
+| `.`, `/` | F3 search; query input |
+| `i`, `a`, `q`, Escape | Leaves transcript NAV |
+
+These mappings target Codex fullscreen CLI (validated with 0.160.1). Custom Codex
+keybindings can change the native actions. Search opens in query input mode: all text including `n`, `N` and `q` is literal.
+Enter accepts the currently highlighted incremental match and enables search NAV
+without advancing it. Then `n` selects the next match and `N` selects the previous
+match. `i`/`a` return to editing the query; `q`/Escape close search. In query input,
+Escape/`C-c` close search and `C-n` enables search NAV. Bracketed paste keeps its
+contents in query input, including embedded newlines.
+
+Search navigation is bound to the client, pane and Codex process identity. Changing
+panes, exiting Codex or restarting it resets stale search navigation to root;
+it never synthesizes Enter into a replacement shell. Composer input stays native. `C-u`/`C-d` remain native input keys before entering NAV.
+
+The adapter checks executable names (including Node's first script argument),
+process state, and the terminal foreground process group when available. An
+incidental `codex` argument, background/suspended process, or noninteractive CLI
+subcommand does not activate Codex navigation. The invoking client and pane are
+explicitly targeted; two attached clients do not change each other's key table.
+`ps args` cannot preserve shell quoting: a prompt beginning with a subcommand
+name can look like a real subcommand. Use `codex -- 'review this code'` in that case.
+
+Run regression tests from the dotfiles repository:
+
+```sh
+python3 -m unittest discover -s tmux/tests -v
+```
+
+Tests use process fixtures and a separate tmux server with a real attached PTY
+client. They check navigation bytes, NAV status, query/accept/navigation transitions, multiline paste,
+stale pane/process guards, Vim
+priority, Claude dispatch, and false positives; they never change an existing
+tmux server. The full native Codex transcript UI also needs an interactive check.
