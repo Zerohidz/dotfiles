@@ -84,6 +84,25 @@ if [[ $1 == display-message ]]; then echo /dev/ttys999; fi
         self.check('S+ 20 20 200 codex codex -- exec',
                    'switch-client -c /dev/client-target -T codex-nav')
 
+    def test_opencode(self):
+        for rows in ['S+ 20 20 200 opencode opencode',
+                     'S+ 20 20 200 /opt/homebrew/bin/opencode opencode -c ~/dev/x',
+                     'S+ 20 20 200 opencode opencode --session abc --prompt run',
+                     'S+ 20 20 200 node node /usr/lib/node_modules/opencode-ai/bin/opencode']:
+            with self.subTest(rows=rows):
+                self.check(rows, 'switch-client -c /dev/client-target -T opencode-nav')
+        for rows in ['S+ 20 20 200 opencode opencode run hi',
+                     'S+ 20 20 200 opencode opencode serve',
+                     'S+ 20 20 200 opencode opencode mini',
+                     'S+ 20 20 200 opencode opencode --help',
+                     'S+ 20 20 200 bash bash -c opencode',
+                     'T 20 20 200 opencode opencode']:
+            with self.subTest(rows=rows):
+                self.check(rows, 'pager %42')
+        # Codex and Claude keep priority over a stray opencode on the same TTY.
+        self.check('S+ 20 20 200 opencode opencode\nS+ 20 20 200 codex codex',
+                   'switch-client -c /dev/client-target -T codex-nav')
+
     def test_editor_priority_claude_shell(self):
         self.check('S+ 20 20 200 codex codex\nS+ 20 20 200 /usr/bin/nvim nvim',
                    'send-keys -t %42 C-n')
@@ -109,7 +128,8 @@ class TmuxPTY(unittest.TestCase):
                                 'while True: f.write(os.read(0,1024))\n')
             test_config = root / 'tmux.conf'
             test_config.write_text(CONFIG.read_text().replace(
-                '~/.config/tmux/codex-search.sh', str(CONFIG.with_name('codex-search.sh'))))
+                '~/.config/tmux/codex-search.sh', str(CONFIG.with_name('codex-search.sh'))).replace(
+                '~/.config/tmux/codex-halfpage.sh', str(CONFIG.with_name('codex-halfpage.sh'))))
             socket = 'codex-test-' + uuid.uuid4().hex
             tmux = shutil.which('tmux')
             env = {**os.environ, 'TERM': 'xterm-256color',
@@ -140,7 +160,10 @@ class TmuxPTY(unittest.TestCase):
                 wait_for(lambda: table() == 'codex-nav')
                 status = run('display-message', '-p', '-c', target, '#{E:status-right}')
                 self.assertIn('NAV ', status)
-                for key, expected in [(b'\x15', b'\x1b[5~'), (b'\x04', b'\x1b[6~'),
+                pane = run('list-panes', '-t', 'qa', '-F', '#{pane_id}')
+                height = int(run('display-message', '-p', '-t', pane, '#{pane_height}'))
+                count = max(1, (height + 3) // 6)
+                for key, expected in [(b'\x15', b'\x1b[<64;1;1M' * count), (b'\x04', b'\x1b[<65;1;1M' * count),
                                       (b'j', b'\x1b[6~'), (b'k', b'\x1b[5~'),
                                       (b'gg', b'\x1b[1;5H'), (b'G', b'\x1b[1;5F')]:
                     offset = captured.stat().st_size
@@ -148,6 +171,18 @@ class TmuxPTY(unittest.TestCase):
                     wait_for(lambda: captured.stat().st_size > offset)
                     self.assertEqual(captured.read_bytes()[offset:], expected)
                     self.assertEqual(table(), 'codex-nav')
+                for height in (18, 42):
+                    run('set-option', '-w', '-t', 'qa', 'window-size', 'manual')
+                    run('resize-window', '-t', 'qa', '-y', str(height))
+                    actual_height = int(run('display-message', '-p', '-t', pane, '#{pane_height}'))
+                    count = max(1, (actual_height + 3) // 6)
+                    for key, direction in [(b'\x15', 64), (b'\x04', 65)]:
+                        expected = ('\x1b[<%s;1;1M' % direction).encode() * count
+                        offset = captured.stat().st_size
+                        os.write(master, key)
+                        wait_for(lambda: captured.stat().st_size >= offset + len(expected))
+                        self.assertEqual(captured.read_bytes()[offset:], expected)
+                        self.assertEqual(table(), 'codex-nav')
                 def press(key, expected, expected_table):
                     offset = captured.stat().st_size
                     os.write(master, key)
@@ -215,6 +250,73 @@ class TmuxPTY(unittest.TestCase):
                     wait_for(lambda: table() == 'root')
                     os.write(master, b'\x0e')
                     wait_for(lambda: table() == 'codex-nav')
+            finally:
+                subprocess.run([tmux, '-L', socket, 'kill-server'], env=env,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if client is not None: client.wait(timeout=5)
+                os.close(master)
+                os.close(slave)
+
+    def test_opencode_table_native_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ps = root / 'ps'
+            ps.write_text('#!/bin/sh\necho "S+ 20 20 200 opencode opencode"\n')
+            ps.chmod(0o755)
+            captured = root / 'bytes'
+            recorder = root / 'recorder.py'
+            recorder.write_text('import os,sys,tty\ntty.setraw(0)\n'
+                                'f=open(sys.argv[1],"ab",buffering=0)\n'
+                                'while True: f.write(os.read(0,1024))\n')
+            socket = 'opencode-test-' + uuid.uuid4().hex
+            tmux = shutil.which('tmux')
+            env = {**os.environ, 'TERM': 'xterm-256color',
+                   'PATH': str(root) + ':' + os.environ['PATH']}
+            def run(*args):
+                return subprocess.check_output([tmux, '-L', socket, *args], env=env).decode().strip()
+            client = None
+            master, slave = pty.openpty()
+            try:
+                run('-f', str(CONFIG), 'new-session', '-d', '-s', 'qa',
+                    f'python3 {recorder} {captured}')
+                run('bind-key', '-n', 'C-n', 'run-shell', '-b',
+                    f'{SCRIPT} "#{{pane_id}}" "#{{client_name}}"')
+                client = subprocess.Popen([tmux, '-L', socket, 'attach', '-t', 'qa'],
+                                          stdin=slave, stdout=slave, stderr=slave, env=env)
+                def wait_for(predicate):
+                    deadline = time.monotonic() + 5
+                    while time.monotonic() < deadline:
+                        if select.select([master], [], [], 0.02)[0]:
+                            os.read(master, 65536)
+                        if predicate(): return
+                    self.fail('tmux condition timed out; messages=' + run('show-messages'))
+                wait_for(lambda: bool(run('list-clients', '-F', '#{client_name}')))
+                target = run('list-clients', '-F', '#{client_name}')
+                table = lambda: run('display-message', '-p', '-c', target, '#{client_key_table}')
+                wait_for(lambda: captured.exists())
+                os.write(master, b'\x0e')
+                wait_for(lambda: table() == 'opencode-nav')
+                self.assertIn('NAV ', run('display-message', '-p', '-c', target, '#{E:status-right}'))
+                for key, expected in [(b'\x15', b'\x1b\x15'), (b'\x04', b'\x1b\x04'),
+                                      (b'j', b'\x1b[6~'), (b'k', b'\x1b[5~'),
+                                      (b'gg', b'\x1b[1;3H'), (b'G', b'\x1b\x07')]:
+                    offset = captured.stat().st_size
+                    os.write(master, key)
+                    wait_for(lambda: captured.stat().st_size >= offset + len(expected))
+                    self.assertEqual(captured.read_bytes()[offset:], expected)
+                    self.assertEqual(table(), 'opencode-nav')
+                # Search keys never leak to opencode; Esc leaves without interrupting it.
+                for key in [b'.', b'/', b'\x1b']:
+                    offset = captured.stat().st_size
+                    os.write(master, key)
+                    time.sleep(0.2)
+                    self.assertEqual(captured.read_bytes()[offset:], b'')
+                wait_for(lambda: table() == 'root')
+                for key in [b'i', b'a', b'q']:
+                    os.write(master, b'\x0e')
+                    wait_for(lambda: table() == 'opencode-nav')
+                    os.write(master, key)
+                    wait_for(lambda: table() == 'root')
             finally:
                 subprocess.run([tmux, '-L', socket, 'kill-server'], env=env,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
