@@ -1,0 +1,114 @@
+[start]
+startup-script = 'eval(readFile(config.dir + "/jumplist.js"))'
+
+# Chawan v0.5: Neovim langmapper Turkish-Q physical-key equivalents.
+# Only navigation modes are mapped; text entry ([line]) stays untouched.
+[page]
+# o = Open the CURRENT PAGE in macOS's default GUI browser.
+# The URL is passed through the environment, never interpolated as shell code.
+o = '''() => pager.extern('open "$CHA_URL"', {suspend: false})'''
+
+# Physical Turkish-Q equivalents of Chawan's default navigation keys.
+'ğ' = 'n => jumps.run("cursorPrevLink", n)'         # [
+'ü' = 'n => jumps.run("cursorNextLink", n)'         # ]
+'Ğ' = 'n => jumps.run("cursorPrevParagraph", n)'    # {
+'Ü' = 'n => jumps.run("cursorNextParagraph", n)'    # }
+'Ö' = 'n => jumps.normal("pageLeft", n)'               # <
+'Ç' = 'n => jumps.normal("pageRight", n)'              # >
+'i' = 'n => jumps.normal("gotoMarkY", n)'              # '
+'Ş' = 'markURL'                # :
+';' = 'n => jumps.normal("gotoColumnOrBegin", n)'      # |
+',' = 'toggleSource'           # backslash
+'ö' = 'prevBuffer'             # ,
+'ç' = 'nextBuffer'             # .
+'.' = 'n => jumps.run("isearchForward", n)'         # /
+':' = 'n => jumps.run("isearchBackward", n)'        # ?
+'z ç' = 'n => jumps.normal("centerLineBegin", n)'      # z .
+'d ö' = 'discardBufferPrev'    # d ,
+'d ç' = 'discardBufferNext'    # d .
+'M-ı' = 'toggleImages'         # M-i
+
+# Cursor jumplist: previous/next position, never buffer back/forward.
+'C-o' = 'n => jumps.move(-1, n)'
+# Neovim forward jumplist: legacy Ctrl+i and Tab share byte 0x09.
+'C-i' = 'n => jumps.move(1, n)'
+# Chawan 0.5 C-ı parser masks Unicode bytes incorrectly; explicit CSI-u.
+'ESC [ 3 0 5 ; 5 u' = 'n => jumps.move(1, n)'
+'g g' = 'n => jumps.run("gotoLineOrStart", n)'
+G = 'n => jumps.run("gotoLineOrEnd", n)'
+'[' = 'n => jumps.run("cursorPrevLink", n)'
+']' = 'n => jumps.run("cursorNextLink", n)'
+'{' = 'n => jumps.run("cursorPrevParagraph", n)'
+'}' = 'n => jumps.run("cursorNextParagraph", n)'
+'/' = 'n => jumps.run("isearchForward", n)'
+'?' = 'n => jumps.run("isearchBackward", n)'
+n = 'n => jumps.run("searchNext", n)'
+N = 'n => jumps.run("searchPrev", n)'
+
+'h' = 'n => jumps.normal("cursorLeft", n)'
+'j' = 'n => jumps.normal("cursorDown", n)'
+'k' = 'n => jumps.normal("cursorUp", n)'
+'l' = 'n => jumps.normal("cursorRight", n)'
+'Left' = 'n => jumps.normal("cursorLeft", n)'
+'Down' = 'n => jumps.normal("cursorDown", n)'
+'Up' = 'n => jumps.normal("cursorUp", n)'
+'Right' = 'n => jumps.normal("cursorRight", n)'
+
+'C-n' = 'n => jumps.normal("cursorDown", n)'
+'C-p' = 'n => jumps.normal("cursorUp", n)'
+'0' = 'n => jumps.normal("cursorLineBegin", n)'
+'Home' = 'n => jumps.normal("cursorLineBegin", n)'
+'^' = 'n => jumps.normal("cursorLineTextStart", n)'
+'$' = 'n => jumps.normal("cursorLineEnd", n)'
+'End' = 'n => jumps.normal("cursorLineEnd", n)'
+'b' = 'n => jumps.normal("cursorViWordBegin", n)'
+'e' = 'n => jumps.normal("cursorViWordEnd", n)'
+'w' = 'n => jumps.normal("cursorNextViWord", n)'
+'B' = 'n => jumps.normal("cursorBigWordBegin", n)'
+'E' = 'n => jumps.normal("cursorBigWordEnd", n)'
+'W' = 'n => jumps.normal("cursorNextBigWord", n)'
+'H' = 'n => jumps.normal("cursorTop", n)'
+'M' = 'n => jumps.normal("cursorMiddle", n)'
+'L' = 'n => jumps.normal("cursorBottom", n)'
+'g 0' = 'n => jumps.normal("cursorLeftEdge", n)'
+'g c' = 'n => jumps.normal("cursorMiddleColumn", n)'
+'g $' = 'n => jumps.normal("cursorRightEdge", n)'
+'C-d' = 'n => jumps.normal("halfPageDown", n)'
+'C-u' = 'n => jumps.normal("halfPageUp", n)'
+'C-f' = 'n => jumps.normal("pageDown", n)'
+'C-b' = 'n => jumps.normal("pageUp", n)'
+'SPC' = 'n => jumps.normal("pageDown", n)'
+'PageDown' = 'n => jumps.normal("pageDown", n)'
+'PageUp' = 'n => jumps.normal("pageUp", n)'
+'C-e' = 'n => jumps.normal("scrollDown", n)'
+'C-y' = 'n => jumps.normal("scrollUp", n)'
+'J' = 'n => jumps.normal("scrollDown", n)'
+'K' = 'n => jumps.normal("scrollUp", n)'
+'z H' = 'n => jumps.normal("pageLeft", n)'
+'z L' = 'n => jumps.normal("pageRight", n)'
+'<' = 'n => jumps.normal("pageLeft", n)'
+'>' = 'n => jumps.normal("pageRight", n)'
+'z h' = 'n => jumps.normal("scrollLeft", n)'
+'z l' = 'n => jumps.normal("scrollRight", n)'
+'-' = 'n => jumps.normal("scrollLeft", n)'
+'+' = 'n => jumps.normal("scrollRight", n)'
+'z z' = 'n => jumps.normal("centerLine", n)'
+'z t' = 'n => jumps.normal("raisePage", n)'
+'z b' = 'n => jumps.normal("lowerPage", n)'
+
+'|' = 'n => jumps.normal("gotoColumnOrBegin", n)'
+'z .' = 'n => jumps.normal("centerLineBegin", n)'
+'z RET' = 'n => jumps.normal("raisePageBegin", n)'
+'z LF' = 'n => jumps.normal("raisePageBegin", n)'
+'z -' = 'n => jumps.normal("lowerPageBegin", n)'
+'z +' = 'n => jumps.normal("nextPageBegin", n)'
+'z ^' = 'n => jumps.normal("previousPageBegin", n)'
+'`' = 'n => jumps.normal("gotoMark", n)'
+"'" = 'n => jumps.normal("gotoMarkY", n)'
+
+# Context/select-menu navigation follows the same physical keys.
+[select]
+'ğ' = 'select.cursorUp'
+'ü' = 'select.cursorDown'
+'.' = 'select.searchForward'
+':' = 'select.searchBackward'
