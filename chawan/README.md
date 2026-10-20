@@ -4,7 +4,8 @@ Chawan 0.5.0 configuration with Turkish-Q physical key mappings and cursor
 jumplists. This repository uses a `home/zerohidz` staging root; the username is
 part of the repository layout, not the target machine's `$HOME`.
 
-Install Chawan (`brew install chawan` on macOS), then from the repository root:
+Install Chawan (`brew install chawan` on macOS; use your distribution package
+on Linux), then from the repository root:
 
 ```sh
 stow --dir=chawan/home --target="$HOME" zerohidz
@@ -13,7 +14,7 @@ stow --dir=chawan/home --target="$HOME" zerohidz
 Back up existing files before installing the symlinks. `config.toml` loads
 `jumplist.js` from its own config directory. Both files must be installed.
 
-- `o`: open current page in the default macOS GUI browser (`open`).
+- `o`: open current page in the default GUI browser (`open` on macOS, `xdg-open` on Linux).
 - `ğ` / `ü`: previous / next link; `Ğ` / `Ü`: previous / next paragraph.
 - `.` / `:`: forward / backward search; `ö` / `ç`: previous / next buffer.
 - `Ctrl+o`: older cursor jump; `Ctrl+i` / `Tab`: newer cursor jump.
@@ -33,7 +34,9 @@ Legacy Ctrl+i and Tab share one byte. These navigation mappings do not alter
 text entry in form/search fields. Searches retain Chawan's regular expression
 semantics.
 
-Optional zsh search helpers (add manually to `~/.zshrc`):
+Optional zsh search helpers (macOS and Linux; add manually to `~/.zshrc`).
+These require `cha` on `PATH`; `bg` also requires Python 3:
+
 
 ```sh
 alias c='opencode'

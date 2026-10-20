@@ -4,9 +4,9 @@ startup-script = 'eval(readFile(config.dir + "/jumplist.js"))'
 # Chawan v0.5: Neovim langmapper Turkish-Q physical-key equivalents.
 # Only navigation modes are mapped; text entry ([line]) stays untouched.
 [page]
-# o = Open the CURRENT PAGE in macOS's default GUI browser.
+# o = Open the CURRENT PAGE in the platform default GUI browser.
 # The URL is passed through the environment, never interpolated as shell code.
-o = '''() => pager.extern('open "$CHA_URL"', {suspend: false})'''
+o = '''() => pager.extern('case "$(uname -s)" in Darwin) open "$CHA_URL" ;; *) xdg-open "$CHA_URL" ;; esac', {suspend: false})'''
 
 # Physical Turkish-Q equivalents of Chawan's default navigation keys.
 'ğ' = 'n => jumps.run("cursorPrevLink", n)'         # [
