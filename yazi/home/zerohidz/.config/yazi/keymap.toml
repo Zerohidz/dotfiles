@@ -7,8 +7,8 @@
 
 keymap = [
   # custom
-  {on  = "<C-t>",     run  = '''shell --orphan -- kitty --working-directory="$PWD"''',  desc = "Open Ghostty here"},
-  {on  = "<C-n>",     run  = '''shell --orphan -- nautilus "$PWD"''',  desc = "Open Nautilus here"},
+  {on  = "<C-t>",     run  = '''shell --orphan -- open -na kitty --args --single-instance --directory="$PWD"''',  desc = "Open Kitty here"},
+  {on  = "<C-n>",     run  = '''shell --orphan -- open -na kitty --args --single-instance --directory="$PWD" /bin/zsh -lic 'exec yazi -- "$@"' yazi "$PWD"''',  desc = "Open Yazi in a new Kitty window"},
   {on  = "<C-v>",     run  = '''shell --orphan -- neovide --fork "$PWD"''',  desc = "Open Neovide here"},
 
   { on = "ç",       run = '''shell -- ripdrag --no-click --and-exit --icon-size 64 --target --all %s''', desc = "Fotoğrafı ripdrag ile sürükle" },
