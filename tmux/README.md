@@ -1,8 +1,9 @@
 # Terminal navigation
 
 `C-n` forwards to a foreground Vim/Neovim first. In Claude Code it enters the
-existing `claude-nav` table; in interactive Codex it enters `codex-nav` and the
-status bar displays `NAV`. In a plain shell it opens the existing scrollback pager.
+existing `claude-nav` table; in interactive Codex it enters `codex-nav`, in an
+interactive opencode TUI it enters `opencode-nav`; the status bar displays `NAV`.
+In a plain shell it opens the existing scrollback pager.
 
 Codex uses its native fullscreen transcript controls:
 
@@ -35,6 +36,28 @@ explicitly targeted; two attached clients do not change each other's key table.
 `ps args` cannot preserve shell quoting: a prompt beginning with a subcommand
 name can look like a real subcommand. Use `codex -- 'review this code'` in that case.
 
+opencode (validated with 2.0.25) has no transcript search, and its raw `C-d`
+quits the app while `Esc` interrupts the running response. `opencode-nav` never
+forwards those keys; it translates NAV keys to opencode's native session scroll
+controls:
+
+| NAV key | Native action |
+| --- | --- |
+| `C-u` / `C-d` | `Ctrl+Alt+U` / `Ctrl+Alt+D` — half page up / down |
+| `k` / `j` | `PageUp` / `PageDown` — full page |
+| `gg` / `G` | `Alt+Home` / `Ctrl+Alt+G` — first / last message |
+| `.`, `/` | Status message only (no transcript search in opencode) |
+| `C-n` | Opens the scrollback pager |
+| `i`, `a`, `q`, Escape | Leaves NAV; nothing is sent to opencode |
+
+opencode's defaults live in `tui.json`; newer versions also alias these actions as
+`messages_half_page_*`, `messages_first` and `messages_last` while the `session.*`
+keys above keep working. A custom `tui.json` override, or an upgrade that changes
+the native keys, requires updating the adapter. Detection accepts the `opencode`
+executable (including node/bun wrappers); `run`, `serve`, `mini`, `session`,
+`auth` and similar subcommands do not activate navigation. When several agents
+share a TTY, priority is Vim > Claude > Codex > opencode.
+
 Run regression tests from the dotfiles repository:
 
 ```sh
@@ -44,5 +67,5 @@ python3 -m unittest discover -s tmux/tests -v
 Tests use process fixtures and a separate tmux server with a real attached PTY
 client. They check navigation bytes, NAV status, query/accept/navigation transitions, multiline paste,
 stale pane/process guards, Vim
-priority, Claude dispatch, and false positives; they never change an existing
-tmux server. The full native Codex transcript UI also needs an interactive check.
+priority, Claude/Codex/opencode dispatch and false positives; they never change an
+existing tmux server. The full native Codex transcript UI also needs an interactive check.
