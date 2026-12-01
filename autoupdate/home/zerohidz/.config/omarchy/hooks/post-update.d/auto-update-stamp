@@ -1,0 +1,6 @@
+#!/bin/bash
+
+# Hangi yoldan başlatılmış olursa olsun başarılı her `omarchy update`'i günlük
+# otomatik güncellemeye bildirir; omarchy-auto-update 7 gün tekrar sormaz.
+mkdir -p "$HOME/.local/state/omarchy-auto-update"
+date +%F >"$HOME/.local/state/omarchy-auto-update/last-success"

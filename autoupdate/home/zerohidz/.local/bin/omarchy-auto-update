@@ -1,0 +1,35 @@
+#!/bin/bash
+
+# Haftada bir kez `omarchy update`'i floating terminalde başlatır; sudo şifresi orada sorulur.
+# omarchy-auto-update.timer tetikler: oturum açıldıktan 10 dk sonra, sonra saatte bir.
+# Son 7 günde başarılı bir güncelleme olduysa hiçbir şey yapmaz.
+
+set -euo pipefail
+
+state_dir="$HOME/.local/state/omarchy-auto-update"
+stamp="$state_dir/last-success"
+mkdir -p "$state_dir"
+
+if [[ ${1:-} == "--run" ]]; then
+  # Terminalin içinde çalışan kısım. Damgayı post-update hook'u yazar
+  # (hooks/post-update.d/auto-update-stamp), elle yapılan güncellemeler de sayılsın diye.
+  exec omarchy-update -y
+fi
+
+last=$(cat "$stamp" 2>/dev/null || true)
+if [[ -n $last ]] && last_s=$(date -d "$last" +%s 2>/dev/null); then
+  (( $(date -d "$(date +%F)" +%s) - last_s < 7 * 86400 )) && exit 0
+fi
+
+# Bataryadayken başlatma; prize takılınca bir sonraki saatlik kontrol yakalar.
+[[ $(cat /sys/class/power_supply/ADP0/online 2>/dev/null || echo 1) == 1 ]] || exit 0
+
+# Elle başlatılmış ya da hâlâ şifre bekleyen bir güncelleme varsa ikincisini açma.
+lock="${XDG_RUNTIME_DIR:-/tmp}/omarchy-update.lock"
+if [[ -e $lock ]] && ! flock -n "$lock" true; then
+  exit 0
+fi
+pgrep -f "omarchy-auto-update --run" >/dev/null && exit 0
+
+notify-send -a "Omarchy" "Haftalık güncelleme" "Terminalde sudo şifreni gir." || true
+omarchy-launch-floating-terminal-with-presentation "$HOME/.local/bin/omarchy-auto-update --run"

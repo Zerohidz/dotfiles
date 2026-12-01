@@ -1,0 +1,9 @@
+[Unit]
+Description=Oturum açıldıktan 10 dk sonra, sonra saatte bir günlük güncellemeyi kontrol et
+
+[Timer]
+OnStartupSec=10min
+OnUnitActiveSec=1h
+
+[Install]
+WantedBy=timers.target
