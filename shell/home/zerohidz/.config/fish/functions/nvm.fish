@@ -5,7 +5,10 @@ function nvm --description 'Run NVM in Bash and synchronize the Node environment
         state=$1
         shift
         export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-        . /opt/homebrew/opt/nvm/nvm.sh --no-use || exit $?
+        for nvm_sh in "$NVM_DIR/nvm.sh" /opt/homebrew/opt/nvm/nvm.sh /usr/share/nvm/nvm.sh; do
+            [ -s "$nvm_sh" ] && break
+        done
+        . "$nvm_sh" --no-use || exit $?
         nvm "$@"
         result=$?
         printf "%s\0%s\0%s\0" "$PATH" "${NVM_BIN-}" "${NVM_INC-}" > "$state"

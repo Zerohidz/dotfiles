@@ -10,13 +10,11 @@ export NVM_DIR="$HOME/.nvm"
 source "$HOME/.config/zsh/nvm-lazy.zsh"
 
 export PATH="$HOME/.jenv/bin:$PATH"
-if [[ -z ${FISH_ZSH_BRIDGE-} ]]; then
+if [[ -z ${FISH_ZSH_BRIDGE-} ]] && (( $+commands[jenv] )); then
   eval "$(jenv init - --no-rehash)"
 fi
 
-# Personal command scripts
-export PATH="$HOME/scripts:$PATH"
-export PATH="/opt/homebrew/opt/curl/bin:$PATH"
+[[ -d /opt/homebrew/opt/curl/bin ]] && export PATH="/opt/homebrew/opt/curl/bin:$PATH"
 
 if [[ -z ${FISH_ZSH_BRIDGE-} ]]; then
 # Search history using the text before the cursor; empty input browses all history.
@@ -44,35 +42,8 @@ setopt HIST_IGNORE_DUPS HIST_REDUCE_BLANKS INC_APPEND_HISTORY
 
 fi
 
-function y() {
-	local tmp cwd; tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
-	command yazi "$@" --cwd-file="$tmp"
-	IFS= read -r -d '' cwd < "$tmp"
-	[ "$cwd" != "$PWD" ] && [ -d "$cwd" ] && builtin cd -- "$cwd" || builtin true
-	command rm -f -- "$tmp"
-}
-
-# Başlıklı, ikonlu ve renkli dosya listesi
-alias n='neovide --fork'
-unfunction nt 2>/dev/null
-alias nt='nvim'
-alias codex='codex --yolo'
-alias t='tmux attach'
-function tmux() {
-  if [[ -r "$HOME/.config/tmux/client.sh" ]]; then
-    /bin/sh "$HOME/.config/tmux/client.sh" "$@"
-  else
-    command tmux "$@"
-  fi
-}
-alias ls='eza --long --header --icons=always --color=always --group-directories-first --time-style="+%d %b %H:%M"'
-alias d='ddgr'
-unalias wiki 2>/dev/null
-unfunction wiki 2>/dev/null
-unalias w 2>/dev/null
-function w {
-  command wikit "$@" -l tr --link
-}
+# Commands shared with Linux (Bash) live in one file.
+source "$HOME/.config/shell/commands.sh"
 
 # Personal terminal prompt (Caskaydia Mono Nerd Font).
 if [[ -z ${FISH_ZSH_BRIDGE-} && -r "$HOME/.config/zsh/prompt.zsh" ]]; then
@@ -84,27 +55,7 @@ if [[ -z ${FISH_ZSH_BRIDGE-} ]] && (( $+commands[zoxide] )); then
   eval "$(zoxide init zsh --cmd cd)"
 fi
 
-# Preferred terminal for tools that honor $TERMINAL.
-export TERMINAL=kitty
-
 # Deferred completion: keep the first prompt responsive.
 if [[ -z ${FISH_ZSH_BRIDGE-} ]]; then
   source "$HOME/.config/zsh/completion-init.zsh"
 fi
-
-# Search the web in Chawan.
-alias c='opencode'
-
-function b {
-  command cha "ddg:$*"
-}
-
-function bb {
-  command cha "br:$*"
-}
-
-function bg {
-  local query
-  query=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote_plus(sys.argv[1]))' "$*") || return
-  command cha "https://www.google.com/search?q=$query"
-}

@@ -1,6 +1,6 @@
 # Prepare shell state in a child; only the completed script reaches the parent.
 set -l directory $argv[1]
-command /usr/bin/python3 "$HOME/.config/fish/helpers/zsh_bridge.py" startup "$directory/bridge.fish"
+command /usr/bin/python3 "$HOME/.config/fish/helpers/shell_bridge.py" startup "$directory/bridge.fish"
 or exit 1
 builtin source "$directory/bridge.fish"
 or exit 1

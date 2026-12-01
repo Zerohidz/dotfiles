@@ -1,12 +1,21 @@
 # Keep the installed default Node available without running NVM at startup.
+# NVM's own install location first, then Homebrew (macOS), then the Arch package.
+_dursun_nvm_sh=
+for _dursun_candidate in "$NVM_DIR/nvm.sh" /opt/homebrew/opt/nvm/nvm.sh /usr/share/nvm/nvm.sh; do
+  if [[ -s $_dursun_candidate ]]; then
+    _dursun_nvm_sh=$_dursun_candidate
+    break
+  fi
+done
+unset _dursun_candidate
 # Bridge command dispatch inherits Fish's current Node selection, including deactivate.
 function nvm {
   unfunction nvm
-  if [[ -s /opt/homebrew/opt/nvm/nvm.sh ]]; then
-    source /opt/homebrew/opt/nvm/nvm.sh --no-use || return
+  if [[ -n $_dursun_nvm_sh ]]; then
+    source "$_dursun_nvm_sh" --no-use || return
     nvm "$@"
   else
-    print -u2 -- "NVM is not installed: /opt/homebrew/opt/nvm/nvm.sh"
+    print -u2 -- "NVM is not installed"
     return 127
   fi
 }
@@ -38,9 +47,9 @@ function _nvm_startup_default {
     done
     path=("$NVM_BIN" "${kept[@]}")
     export PATH
-  elif [[ -s /opt/homebrew/opt/nvm/nvm.sh ]]; then
+  elif [[ -n $_dursun_nvm_sh ]]; then
     unfunction nvm
-    source /opt/homebrew/opt/nvm/nvm.sh
+    source "$_dursun_nvm_sh"
   fi
 }
 _nvm_startup_default
