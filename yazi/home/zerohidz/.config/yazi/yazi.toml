@@ -8,7 +8,7 @@ ratio          = [ 1, 4, 3 ]
 sort_by        = "mtime"
 sort_sensitive = false
 sort_reverse 	 = true
-sort_dir_first = true
+sort_dir_first = false
 sort_translit  = false
 sort_fallback  = "alphabetical"
 linemode       = "none"
@@ -56,6 +56,9 @@ reveal = [
 	{ run = "termux-open %d1",      desc = "Reveal", for = "android" },
 	{ run = "clear; exiftool %s1; echo 'Press enter to exit'; read _", desc = "Show EXIF", for = "unix", block = true },
 ]
+vlc = [
+	{ run = "vlc --avcodec-hw=none %s", desc = "VLC ile aç", for = "linux", orphan = true },
+]
 extract = [
 	{ run = "ya pub extract --list %s", desc = "Extract here" },
 ]
@@ -73,7 +76,7 @@ rules = [
 	# Image
 	{ mime = "image/*", use = [ "open", "reveal" ] },
 	# Media
-	{ mime = "{audio,video}/*", use = [ "play", "reveal" ] },
+	{ mime = "{audio,video}/*", use = [ "play", "vlc", "reveal" ] },
 	# Code
 	{ mime = "application/{json,ndjson,javascript,wine-extension-ini}", use = [ "edit", "reveal" ] },
 	# Archive

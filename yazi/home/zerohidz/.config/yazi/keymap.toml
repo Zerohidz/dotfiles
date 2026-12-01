@@ -11,7 +11,9 @@ keymap = [
   {on  = "<C-n>",     run  = '''shell --orphan -- case "$(uname -s)" in Darwin) open -na kitty --args --single-instance --directory="$PWD" /bin/zsh -lic 'exec yazi -- "$@"' yazi "$PWD" ;; *) nautilus "$PWD" ;; esac''',  desc = "Open Yazi (macOS) or Nautilus (Linux) here"},
   {on  = "<C-v>",     run  = '''shell --orphan -- neovide --fork "$PWD"''',  desc = "Open Neovide here"},
 
-  { on = "ç",       run = '''shell -- ripdrag --no-click --and-exit --icon-size 64 --target --all %s''', desc = "Fotoğrafı ripdrag ile sürükle" },
+  {on  = "<C-p>",     run  = '''shell --orphan -- vlc --avcodec-hw=none %h''',  desc = "Üzerindeki dosyayı VLC ile aç"},
+
+  { on = "ç",     run = '''shell -- ripdrag --no-click --and-exit --icon-size 64 --target --all %s''', desc = "Fotoğrafı ripdrag ile sürükle" },
 
 	{ on = "<Esc>", run = "escape",             desc = "Exit visual mode, clear selection, or cancel search" },
 	{ on = "<C-[>", run = "escape",             desc = "Exit visual mode, clear selection, or cancel search" },
