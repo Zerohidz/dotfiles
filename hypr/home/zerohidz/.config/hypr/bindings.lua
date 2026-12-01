@@ -100,3 +100,7 @@ for workspace = 1, 10 do
   o.bind("CTRL + SHIFT + " .. key, "Move window to workspace " .. workspace,
     unless_fullscreen(hl.dsp.window.move({ workspace = tostring(workspace) }), "CTRL SHIFT", digit))
 end
+
+-- Türkçe klavyede Super+Ü: Omarchy kısayol listesi.
+-- Super+K kişisel yukarı odaklan kısayolu olarak kalır.
+o.bind("SUPER + udiaeresis", "Keybindings", "omarchy-menu-keybindings")
