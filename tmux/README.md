@@ -14,7 +14,15 @@ Codex uses its native fullscreen transcript controls:
 | `gg` | Ctrl+Home |
 | `G` | Ctrl+End |
 | `.`, `/` | F3 search; query input |
+| `C-n`, `Enter` | Full-conversation pager (rollout → Markdown in Neovim) |
 | `i`, `a`, `q`, Escape | Leaves transcript NAV |
+
+`C-n`/`Enter` runs `codex-transcript.py`: it resolves the pane's Codex thread
+(open rollout file via `lsof`, falling back to process start time vs
+`session_meta.timestamp`), renders every user/agent message and one-line tool
+summaries, and opens the result in a fullscreen Neovim pager. With the tmux
+wrapper in `shell/`, Kitty forwards `Ctrl+N` to the attached tmux client.
+In a plain Kitty shell, the key opens the window's scrollback.
 
 These mappings target Codex fullscreen CLI (validated with 0.160.1). Custom Codex
 keybindings can change the native actions. Search opens in query input mode: all text including `n`, `N` and `q` is literal.

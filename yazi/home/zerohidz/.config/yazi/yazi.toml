@@ -8,7 +8,7 @@ ratio          = [ 1, 4, 3 ]
 sort_by        = "mtime"
 sort_sensitive = false
 sort_reverse 	 = true
-sort_dir_first = true
+sort_dir_first = false
 sort_translit  = false
 sort_fallback  = "alphabetical"
 linemode       = "none"
@@ -49,6 +49,12 @@ open = [
 	{ run = 'start "" %s1',    desc = "Open", for = "windows", orphan = true },
 	{ run = "termux-open %s1", desc = "Open", for = "android" },
 ]
+browser = [
+	{ run = "xdg-open %s1",    desc = "Browser", for = "linux", orphan = true },
+	{ run = "open %s",         desc = "Browser", for = "macos" },
+	{ run = 'start "" %s1',    desc = "Browser", for = "windows", orphan = true },
+	{ run = "termux-open %s1", desc = "Browser", for = "android" },
+]
 reveal = [
 	{ run = "xdg-open %d1",         desc = "Reveal", for = "linux" },
 	{ run = "open -R %s1",          desc = "Reveal", for = "macos" },
@@ -68,6 +74,9 @@ download = [
 rules = [
 	# Folder
 	{ url = "*/", use = [ "edit", "open", "reveal" ] },
+	# HTML -> browser (must come before the text/* rule)
+	{ url = "*.{html,htm,xhtml}", use = [ "browser", "edit", "reveal" ] },
+	{ mime = "text/html", use = [ "browser", "edit", "reveal" ] },
 	# Text
 	{ mime = "text/*", use = [ "edit", "reveal" ] },
 	# Image

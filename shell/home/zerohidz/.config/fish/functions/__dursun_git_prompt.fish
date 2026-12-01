@@ -19,7 +19,8 @@ function __dursun_git_prompt
     set -g __dursun_git_key $key
     set -g __dursun_git_branch ''
     set -g __dursun_git_dirty 0
-    command /opt/homebrew/bin/fish --no-config "$HOME/.config/fish/helpers/git-worker.fish" "$__dursun_startup_dir/git.fish" >/dev/null 2>/dev/null &
+    set -l fish_path (status fish-path)
+    command "$fish_path" --no-config "$HOME/.config/fish/helpers/git-worker.fish" "$__dursun_startup_dir/git.fish" >/dev/null 2>/dev/null &
     set -g __dursun_git_pid $last_pid
     function __dursun_git_finished --on-process-exit $__dursun_git_pid --inherit-variable key
         set -e __dursun_git_pid

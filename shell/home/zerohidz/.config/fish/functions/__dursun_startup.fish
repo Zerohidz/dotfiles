@@ -1,7 +1,8 @@
 function __dursun_startup
     set -g __dursun_startup_dir (command mktemp -d -t fish-startup.XXXXXX)
     or return 1
-    command /opt/homebrew/bin/fish --no-config "$HOME/.config/fish/helpers/startup-worker.fish" "$__dursun_startup_dir" > /dev/null 2> "$__dursun_startup_dir/errors" &
+    set -l fish_path (status fish-path)
+    command "$fish_path" --no-config "$HOME/.config/fish/helpers/startup-worker.fish" "$__dursun_startup_dir" > /dev/null 2> "$__dursun_startup_dir/errors" &
     set -g __dursun_startup_pid $last_pid
     function __dursun_startup_finished --on-process-exit $__dursun_startup_pid
         __dursun_apply_startup

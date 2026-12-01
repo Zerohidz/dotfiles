@@ -110,6 +110,27 @@ if [[ $1 == display-message ]]; then echo /dev/ttys999; fi
                    'switch-client -c /dev/client-target -T claude-nav')
         self.check('S+ 20 20 200 zsh zsh', 'pager %42')
 
+    def test_page_key_stale_pane_or_process_sends_nothing(self):
+        page_script = CONFIG.with_name('codex-page.sh')
+        for active_pane, rows in [('%99', 'S+ 20 20 200 codex codex'),
+                                  ('%42', '')]:
+            with self.subTest(active_pane=active_pane, rows=rows):
+                self.write('tmux', f'''#!/bin/bash
+printf '%s\\n' "$*" >> "$CALLS"
+case "$*" in
+  *'#{{pane_tty}}'*) echo /dev/ttys999 ;;
+  *'#{{pane_id}}'*) echo {active_pane} ;;
+esac
+''')
+                self.write('ps', '#!/bin/bash\nif [[ $1 == -p ]]; then echo start-A; exit; fi\n'
+                           + ('echo "' + rows + '"\n' if rows else ''))
+                self.log.unlink(missing_ok=True)
+                subprocess.run(['bash', str(page_script), '%42', '/dev/client-target', 'up'],
+                               env=self.env, check=True)
+                calls = self.log.read_text().splitlines()
+                self.assertEqual(calls[-1], 'switch-client -c /dev/client-target -T root')
+                self.assertFalse(any(call.startswith('send-keys') for call in calls))
+
 
 @unittest.skipUnless(shutil.which('tmux'), 'tmux required')
 class TmuxPTY(unittest.TestCase):
@@ -129,7 +150,7 @@ class TmuxPTY(unittest.TestCase):
             test_config = root / 'tmux.conf'
             test_config.write_text(CONFIG.read_text().replace(
                 '~/.config/tmux/codex-search.sh', str(CONFIG.with_name('codex-search.sh'))).replace(
-                '~/.config/tmux/codex-halfpage.sh', str(CONFIG.with_name('codex-halfpage.sh'))))
+                '~/.config/tmux/codex-page.sh', str(CONFIG.with_name('codex-page.sh'))))
             socket = 'codex-test-' + uuid.uuid4().hex
             tmux = shutil.which('tmux')
             env = {**os.environ, 'TERM': 'xterm-256color',
@@ -161,9 +182,7 @@ class TmuxPTY(unittest.TestCase):
                 status = run('display-message', '-p', '-c', target, '#{E:status-right}')
                 self.assertIn('NAV ', status)
                 pane = run('list-panes', '-t', 'qa', '-F', '#{pane_id}')
-                height = int(run('display-message', '-p', '-t', pane, '#{pane_height}'))
-                count = max(1, (height + 3) // 6)
-                for key, expected in [(b'\x15', b'\x1b[<64;1;1M' * count), (b'\x04', b'\x1b[<65;1;1M' * count),
+                for key, expected in [(b'\x15', b'\x1b[5~'), (b'\x04', b'\x1b[6~'),
                                       (b'j', b'\x1b[6~'), (b'k', b'\x1b[5~'),
                                       (b'gg', b'\x1b[1;5H'), (b'G', b'\x1b[1;5F')]:
                     offset = captured.stat().st_size
@@ -174,10 +193,7 @@ class TmuxPTY(unittest.TestCase):
                 for height in (18, 42):
                     run('set-option', '-w', '-t', 'qa', 'window-size', 'manual')
                     run('resize-window', '-t', 'qa', '-y', str(height))
-                    actual_height = int(run('display-message', '-p', '-t', pane, '#{pane_height}'))
-                    count = max(1, (actual_height + 3) // 6)
-                    for key, direction in [(b'\x15', 64), (b'\x04', 65)]:
-                        expected = ('\x1b[<%s;1;1M' % direction).encode() * count
+                    for key, expected in [(b'\x15', b'\x1b[5~'), (b'\x04', b'\x1b[6~')]:
                         offset = captured.stat().st_size
                         os.write(master, key)
                         wait_for(lambda: captured.stat().st_size >= offset + len(expected))

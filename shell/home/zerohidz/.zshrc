@@ -3,20 +3,30 @@ export VISUAL=nvim
 
 # Register every completion directory before initializing the completion system.
 typeset -U fpath
-[[ -d /opt/homebrew/share/zsh/site-functions ]] && fpath=(/opt/homebrew/share/zsh/site-functions $fpath)
+if [[ $OSTYPE == darwin* ]]; then
+  if [[ -x /opt/homebrew/bin/brew ]]; then
+    export HOMEBREW_PREFIX=/opt/homebrew
+  elif [[ -x /usr/local/bin/brew ]]; then
+    export HOMEBREW_PREFIX=/usr/local
+  fi
+  if [[ -n ${HOMEBREW_PREFIX-} ]]; then
+    [[ -d "$HOMEBREW_PREFIX/share/zsh/site-functions" ]] && fpath=("$HOMEBREW_PREFIX/share/zsh/site-functions" $fpath)
+    [[ -d "$HOMEBREW_PREFIX/opt/curl/bin" ]] && path=("$HOMEBREW_PREFIX/opt/curl/bin" $path)
+  fi
+fi
 [[ -d "$HOME/.docker/completions" ]] && fpath=("$HOME/.docker/completions" $fpath)
 
-export NVM_DIR="$HOME/.nvm"
+export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
 source "$HOME/.config/zsh/nvm-lazy.zsh"
 
 export PATH="$HOME/.jenv/bin:$PATH"
-if [[ -z ${FISH_ZSH_BRIDGE-} ]]; then
+if [[ -z ${FISH_ZSH_BRIDGE-} ]] && (( $+commands[jenv] )); then
   eval "$(jenv init - --no-rehash)"
 fi
 
 # Personal command scripts
 export PATH="$HOME/scripts:$PATH"
-export PATH="/opt/homebrew/opt/curl/bin:$PATH"
+[[ -d "$HOME/.cargo/bin" ]] && path=("$HOME/.cargo/bin" $path)
 
 if [[ -z ${FISH_ZSH_BRIDGE-} ]]; then
 # Search history using the text before the cursor; empty input browses all history.
@@ -45,8 +55,12 @@ setopt HIST_IGNORE_DUPS HIST_REDUCE_BLANKS INC_APPEND_HISTORY
 fi
 
 function y() {
-	local tmp cwd; tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
-	command yazi "$@" --cwd-file="$tmp"
+	local tmp cwd yazi_bin=yazi
+	if (( ! $+commands[yazi] )) && [[ -n ${HOMEBREW_PREFIX-} && -x "$HOMEBREW_PREFIX/opt/yazi/bin/yazi" ]]; then
+		yazi_bin="$HOMEBREW_PREFIX/opt/yazi/bin/yazi"
+	fi
+	tmp="$(mktemp -t "yazi-cwd.XXXXXX")" || return
+	command "$yazi_bin" "$@" --cwd-file="$tmp"
 	IFS= read -r -d '' cwd < "$tmp"
 	[ "$cwd" != "$PWD" ] && [ -d "$cwd" ] && builtin cd -- "$cwd" || builtin true
 	command rm -f -- "$tmp"
@@ -56,7 +70,9 @@ function y() {
 alias n='neovide --fork'
 unfunction nt 2>/dev/null
 alias nt='nvim'
-alias codex='codex --yolo'
+alias ff='fzf'
+alias c='codex'
+alias oc='opencode'
 alias t='tmux attach'
 function tmux() {
   if [[ -r "$HOME/.config/tmux/client.sh" ]]; then
@@ -72,6 +88,9 @@ unfunction wiki 2>/dev/null
 unalias w 2>/dev/null
 function w {
   command wikit "$@" -l tr --link
+}
+function wi {
+  command wikit "$@" --link
 }
 
 # Personal terminal prompt (Caskaydia Mono Nerd Font).
@@ -92,8 +111,6 @@ if [[ -z ${FISH_ZSH_BRIDGE-} ]]; then
   source "$HOME/.config/zsh/completion-init.zsh"
 fi
 
-# Search the web in Chawan.
-alias c='opencode'
 
 function b {
   command cha "ddg:$*"

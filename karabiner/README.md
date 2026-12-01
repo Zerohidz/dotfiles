@@ -1,7 +1,8 @@
 # macOS kelime hareketi ve seçimi
 
-Bu paket tüm Karabiner profilini değiştirmez; ilgili iki complex modification rule'unu sağlar. Repo kökünde `stow --dir=karabiner/home --target="$HOME" zerohidz` ile asset'i bağla. Karabiner-Elements → Complex Modifications → Add predefined rule içinden **iki rule'u da etkinleştir**: önce `Terminal word navigation ... (Neovide)`, sonra `Windows word navigation ...`. Aynı hareketleri eşleyen eski rule'ları kaldır veya devre dışı bırak; Neovide rule'u genel rule'dan önce kalmalı.
+Bu paket tüm Karabiner profilini değiştirmez; ilgili iki complex modification rule'unu sağlar. Repo kökünde `stow --dir=karabiner/home --target="$HOME" zerohidz` ile asset'i bağla. Karabiner-Elements → Complex Modifications → Add predefined rule içinden **üç rule'u da etkinleştir**: önce `Terminal word navigation ... (Neovide)`, sonra `Windows word navigation ...`, sonra `Option + H/J/K/L to arrow keys`. Aynı hareketleri eşleyen eski rule'ları kaldır veya devre dışı bırak; Neovide rule'u genel rule'dan önce kalmalı.
 
+- Option+H/J/K/L: ok tuşları (←↓↑→). Shift'lisi (`Option+Shift+H/J/K/L`) seçerek karakter hareketi verir; `Option+Shift+H` eskiden Türkçe klavyede `Ó` üretiyordu.
 - Ctrl+Option+H/L: önceki/sonraki kelimeye gider.
 - Ctrl+Option+Shift+H/L: önceki/sonraki kelimeye kadar seçer.
 - Ctrl+←/→: mevcut kelime hareketi eşlemesini de içerir; macOS sistem kısayolları bunu uygulamadan önce yakalayabilir.
