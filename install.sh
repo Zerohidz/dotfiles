@@ -92,6 +92,27 @@ run() {
 # --- Araçlar -----------------------------------------------------------------
 # fish açılışta kişisel ayarları sistemin varsayılan shell'inden okur: macOS'ta ~/.zshrc (zsh),
 # Linux'ta ~/.bashrc (bash). Bkz. shell/README.md.
+# Yeni Omarchy sürümleri claude/codex/opencode/copilot/gh'yi mise ile de verir (/etc/mise/conf.d/
+# omarchy-tools.toml, ilk çalıştırmada indirilir) ve mise PATH'te /usr/bin'den önce gelir: pacman
+# paketi kuruluyken ikinci kopya olur. Pacman'den kurulu olanları mise'de kapat (disable_tools).
+# claude/codex için Omarchy'nin hesap seçici wrapper'ı kalır; o da PATH'teki gerçek ikiliyi
+# (/usr/bin) çalıştırır.
+mise_skip_pacman_dupes() {
+  [[ -f /etc/mise/conf.d/omarchy-tools.toml ]] && command -v mise >/dev/null || return 0
+  local pair tool pkg current
+  current=$(mise settings get disable_tools 2>/dev/null || echo '[]')
+  for pair in claude:claude-code codex:openai-codex opencode:opencode copilot:github-copilot-cli gh:github-cli; do
+    tool=${pair%%:*} pkg=${pair#*:}
+    grep -q "^$tool[[:space:]]*=" /etc/mise/conf.d/omarchy-tools.toml || continue
+    pacman -Qq "$pkg" >/dev/null 2>&1 || continue
+    [[ $current == *"\"$tool\""* ]] && continue
+    echo "  mise'de kapatılıyor (pacman'deki $pkg kullanılacak): $tool"
+    run mise settings add disable_tools "$tool"
+    run rm -rf "$HOME/.local/share/mise/installs/$tool"
+  done
+  run mise reshim >/dev/null 2>&1 || true
+}
+
 install_tools() {
   local missing=() tool
   case $OS in
@@ -109,6 +130,7 @@ install_tools() {
         pacman -Qq "$tool" >/dev/null 2>&1 || missing+=("$tool")
       done
       ((${#missing[@]})) && run sudo pacman -S --needed --noconfirm "${missing[@]}"
+      mise_skip_pacman_dupes
       ;;
   esac
   # w: Vikipedi özeti (npm paketi). Omarchy'de global npm paketlerini mise tutar.
