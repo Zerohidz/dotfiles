@@ -55,8 +55,6 @@ mpv
 nasm
 noto-fonts-cjk
 obs-studio
-omarchy-dev
-omarchy-settings-dev
 openai-codex
 opencode
 owe-lockfeed
