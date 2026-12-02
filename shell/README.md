@@ -12,9 +12,9 @@ Kişisel export/alias/function tanımları sistemin varsayılan shell'inde kalı
 | Sistem | Kaynak | Okuyan |
 |---|---|---|
 | macOS | `~/.zshrc` (bu pakette) | `zsh -f` |
-| Linux | `~/.bashrc` (Omarchy'nin alias'ları dahil) | `bash --norc +m -i`, çünkü `.bashrc` etkileşimsiz shell'de hemen döner |
+| Linux | `~/.bashrc` (Omarchy'nin alias'ları dahil); kişisel Linux ayarları bu paketteki `~/.config/shell/linux.sh`'ta | `bash --norc +m -i`, çünkü `.bashrc` etkileşimsiz shell'de hemen döner |
 
-İki sistemde ortak olan kişisel komutlar (`y`, `n`, `nt`, `t`, `ls`, `d`, `c`, `w`, `b`, `bb`, `bg`, `tmux`, `codex`) tek dosyada durur: `~/.config/shell/commands.sh`. Bu dosyayı `.zshrc` ve `.bashrc` okur; `install.sh` Linux'ta `.bashrc`'ye gereken `source` satırını kendisi ekler. Dosya bash ve zsh'te aynı çalışacak biçimde yazılı, Omarchy'nin aynı adlı alias'larını (`c`, `d`, `t`, `ls`) ezer. Gereken araçlar: `chawan` (`b`, `bb`, `bg`), `ddgr` (`d`), npm paketi `wikit` (`w`).
+İki sistemde ortak olan kişisel komutlar (`y`, `n`, `nt`, `t`, `ls`, `d`, `c`, `w`, `b`, `bb`, `bg`, `tmux`, `codex`) tek dosyada durur: `~/.config/shell/commands.sh`. Bu dosyayı `.zshrc` ve `.bashrc` okur; `install.sh` Linux'ta `.bashrc`'ye `linux.sh` ve `commands.sh` için gereken `source` satırlarını kendisi ekler (`.bashrc` Omarchy'nin dosyası olduğu için repoda değil). Dosya bash ve zsh'te aynı çalışacak biçimde yazılı, Omarchy'nin aynı adlı alias'larını (`c`, `d`, `t`, `ls`) ezer. Gereken araçlar: `chawan` (`b`, `bb`, `bg`), `ddgr` (`d`), npm paketi `wikit` (`w`).
 
 `FISH_BRIDGE_SHELL=zsh|bash` ve `FISH_BRIDGE_RC=<dosya>` ile değiştirilebilir. Export'lar fish ortamına kopyalanır. Her alias ya da fonksiyon için aynı adlı bir fish fonksiyonu tanımlanır; bu fonksiyon komutu tanımlandığı shell'de çalıştırır, cd ve export değişiklikleri fish'e geri gelir. Değişiklikleri `source ~/.zshrc` / `source ~/.bashrc` ya da `zsh-sync` ile yenilersin.
 

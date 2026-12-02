@@ -43,7 +43,9 @@ powershell -ExecutionPolicy Bypass -File $HOME\.dotfiles\install.ps1
 - yazi ayarları `%APPDATA%\yazi\config`'e, Neovide ayarı `%APPDATA%\neovide\config.toml`'a symlink'lenir. Symlink için Geliştirici Modu açık olmalı (Ayarlar → Sistem → Geliştiriciler için) ya da yönetici PowerShell; yoksa kopyalanır.
 - nvim → `%LOCALAPPDATA%\nvim` (klon).
 - kanata → `~\dev\kanata-setup` klonu, Task Scheduler görevi, config doğrudan repodaki `config.kbd`'den okunur. Klavye düzenini güncellemek: `git -C ~\dev\kanata-setup pull`, sonra `Start-ScheduledTask kanata` (ya da oturumu kapatıp aç).
-- Tek adım: `install.ps1 -Only nvim,kanata` (adımlar: packages, font, links, nvim, kanata).
+- PowerShell profili: ortak alias'ların karşılıkları (`powershell/profile.ps1`: `y`, `n`, `nt`, `ls`=eza, `cd`=zoxide, `c`, `codex`; zsh'teki gibi ok tuşuyla geçmiş arama, Tab menüsü). Varsayılan shell değişmez. Profil yüklenebilsin diye yalnız bu kullanıcının yürütme ilkesi `RemoteSigned` yapılır. fish Windows'ta yalnız WSL/Cygwin/MSYS2 ile çalıştığı için yok.
+- Tek adım: `install.ps1 -Only nvim,kanata` (adımlar: packages, font, links, profile, nvim, kanata).
+- Ödünç bilgisayardan temizlemek: profil dosyalarından (`Belgeler\WindowsPowerShell` ve `Belgeler\PowerShell` altındaki `Microsoft.PowerShell_profile.ps1`) `# dotfiles` satırını sil, `Set-ExecutionPolicy -Scope CurrentUser Undefined`, `Unregister-ScheduledTask kanata -Confirm:$false`, `~\.dotfiles` ve `~\dev\kanata-setup`'ı sil.
 
 ## nvim
 

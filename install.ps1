@@ -2,7 +2,7 @@
 #
 #   powershell -ExecutionPolicy Bypass -File install.ps1            # hepsi
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -DryRun    # yalnız ne yapılacağını göster
-#   ... install.ps1 -Only packages,font,links,nvim,kanata            # yalnız seçilen adımlar
+#   ... install.ps1 -Only packages,font,links,profile,nvim,kanata    # yalnız seçilen adımlar
 #   ... install.ps1 -Setup temel|full                                 # paket seçimi; verilmezse sorar
 #
 # Adımlar:
@@ -10,6 +10,8 @@
 #             full:  + packages/winget-full.txt (zig, node, lazygit: nvim'in treesitter/LSP ihtiyaçları)
 #   font      CaskaydiaMono Nerd Font (nvim/Neovide'ın fontu), yalnız bu kullanıcıya, yönetici gerekmez
 #   links     Windows'ta da çalışan ayarlar (yazi, Neovide) symlink'lenir
+#   profile   PowerShell profiline alias'larını bağlar (powershell/profile.ps1: y, n, nt, ls=eza, cd=zoxide).
+#             Varsayılan shell değişmez. Profil yüklensin diye CurrentUser yürütme ilkesi RemoteSigned olur.
 #   nvim      github.com/Zerohidz/nvim → %LOCALAPPDATA%\nvim (ayrı repo, kendi geçmişi)
 #   kanata    github.com/Zerohidz/kanata-setup → ~\dev\kanata-setup, Task Scheduler görevi,
 #             config repodaki config.kbd'den okunur (git pull ile güncellenir)
@@ -21,7 +23,7 @@
 param(
   [switch]$DryRun,
   [ValidateSet('temel', 'full')][string]$Setup,
-  [string[]]$Only = @('packages', 'font', 'links', 'nvim', 'kanata')
+  [string[]]$Only = @('packages', 'font', 'links', 'profile', 'nvim', 'kanata')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -137,6 +139,27 @@ if (Step 'links') {
   }
   Write-Host '-> neovide'
   Link-File (Join-Path $env:APPDATA 'neovide\config.toml') (Join-Path $Dotfiles 'neovide\home\zerohidz\.config\neovide\config.toml')
+}
+
+if (Step 'profile') {
+  Write-Host '-> PowerShell profili'
+  $docs = [Environment]::GetFolderPath('MyDocuments')
+  if (-not $docs) { $docs = Join-Path $HOME 'Documents' }
+  $line = ". `"$Dotfiles\powershell\profile.ps1`" # dotfiles"
+  # Windows PowerShell 5.1 ve PowerShell 7 ayrı profil dosyası okur; ikisine de aynı satır.
+  foreach ($p in (Join-Path $docs 'WindowsPowerShell\Microsoft.PowerShell_profile.ps1'), (Join-Path $docs 'PowerShell\Microsoft.PowerShell_profile.ps1')) {
+    if ((Test-Path $p) -and (Select-String -Path $p -SimpleMatch 'powershell\profile.ps1' -Quiet)) { Write-Host "  var: $p"; continue }
+    Run {
+      New-Item -ItemType Directory -Force -Path (Split-Path $p) | Out-Null
+      Add-Content -Path $p -Value $line -Encoding UTF8
+      Write-Host "  eklendi: $p"
+    } "Add-Content $p '$line'"
+  }
+  # Windows'ta varsayılan ilke Restricted: profil hiç yüklenmez. Yalnız bu kullanıcı için gevşetilir.
+  if ($IsWindows -ne $false -and (Get-ExecutionPolicy -Scope CurrentUser) -in 'Undefined', 'Restricted', 'AllSigned') {
+    Run { Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force } 'Set-ExecutionPolicy -Scope CurrentUser RemoteSigned'
+    Write-Host '  yürütme ilkesi (yalnız bu kullanıcı): RemoteSigned. Geri almak: Set-ExecutionPolicy -Scope CurrentUser Undefined'
+  }
 }
 
 if (Step 'nvim') {

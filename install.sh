@@ -125,12 +125,18 @@ install_tools() {
 # Linux'ta kişisel ayarların kaynağı ~/.bashrc; ortak komut dosyasını ona bağla.
 # (macOS'ta ~/.zshrc paketin içinde ve dosyayı zaten okuyor.)
 link_bashrc() {
-  local line='[[ -r "$HOME/.config/shell/commands.sh" ]] && source "$HOME/.config/shell/commands.sh"'
+  local linux='[[ -r "$HOME/.config/shell/linux.sh" ]] && source "$HOME/.config/shell/linux.sh"'
+  local common='[[ -r "$HOME/.config/shell/commands.sh" ]] && source "$HOME/.config/shell/commands.sh"'
   [[ $OS == linux ]] || return 0
-  grep -qF '.config/shell/commands.sh' "$HOME/.bashrc" 2>/dev/null && return 0
-  echo "  ~/.bashrc: ortak komutlar ekleniyor"
-  ((DRY)) && return 0
-  printf '\n# Mac ile ortak kişisel komutlar (~/.dotfiles/shell). Fish de bunları buradan alır.\n%s\n' "$line" >> "$HOME/.bashrc"
+  # Sıra: linux.sh önce, commands.sh sonra (commands.sh Omarchy'nin ve önceki tanımları ezer).
+  if ! grep -qF '.config/shell/linux.sh' "$HOME/.bashrc" 2>/dev/null; then
+    echo "  ~/.bashrc: Linux'a özel ayarlar ekleniyor"
+    ((DRY)) || printf "\n# Linux'a özel kişisel ayarlar (~/.dotfiles/shell). Fish de bunları buradan alır.\n%s\n" "$linux" >> "$HOME/.bashrc"
+  fi
+  if ! grep -qF '.config/shell/commands.sh' "$HOME/.bashrc" 2>/dev/null; then
+    echo "  ~/.bashrc: ortak komutlar ekleniyor"
+    ((DRY)) || printf '\n# Mac ile ortak kişisel komutlar (~/.dotfiles/shell). Fish de bunları buradan alır.\n%s\n' "$common" >> "$HOME/.bashrc"
+  fi
 }
 
 # --- Stow --------------------------------------------------------------------
