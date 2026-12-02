@@ -69,10 +69,9 @@ KANATA_DIR=$HOME/dev/kanata-setup
 
 # hypr: bindings.conf Lua öncesinden kalma, Omarchy artık bindings.lua okuyor.
 declare -A IGNORE=([hypr]='bindings\.conf')
-# shell: ~/.config/fish katlanırsa fish_variables ve conf.d repoya yazılır; dosya dosya bağla.
-# Diğer paketlerde de hedef klasör programın kendi dosyalarını tutuyor; klasör symlink'lenirse
-# onlar da repoya yazılır. Yeni makinede klasör henüz yoksa stow onu katlardı.
-declare -A NO_FOLDING=([shell]=1 [neovide]=1 [hypr]=1 [autoupdate]=1 [omarchy]=1 [bin]=1 [scripts]=1)
+# Klasörler hiçbir pakette bütünüyle symlink'lenmez (stow "folding"): hedef klasör yeni makinede
+# yoksa stow onu repoya bağlar, sonra oraya yazan her program (ör. ~/.local/bin'e kurulan araçlar,
+# yazi eklentileri, fish_variables) repoya yazar. Dosyalar tek tek bağlanır.
 
 if ((${#SELECTED[@]})); then
   PACKAGES=("${SELECTED[@]}")
@@ -161,25 +160,41 @@ backup_conflicts() {
   done < <(cd "$root" && find . \( -type f -o -type l \) -print0)
 }
 
-# Elle kurulmuş mutlak symlink'ler doğru dosyayı gösterse de stow'un değildir ve çakışma sayılır;
-# kaldırılır, stow aynı dosyaya kendi (göreli) bağını kurar.
+# Elle ya da başka yoldan kurulmuş symlink'ler (mutlak, ../../home/... gibi dolambaçlı) doğru dosyayı
+# gösterse de stow onları kendi bağı saymaz ve çakışma der; kaldırılır, stow kendi bağını kurar.
 drop_absolute_links() {
   local package=$1 root=$DOTFILES/$1/home/zerohidz rel target
   while IFS= read -r -d '' rel; do
     rel=${rel#./}
     target=$HOME/$rel
-    [[ -L $target && $(readlink -- "$target") == /* ]] || continue
+    [[ -L $target ]] || continue
     [[ $(realpath -m -- "$target") == $(realpath -m -- "$root/$rel") ]] || continue
     run rm -- "$target"
   done < <(cd "$root" && find . \( -type f -o -type l \) -print0)
+}
+
+# Eski kurulumlardan kalan, bütünüyle repoya bağlanmış klasörleri gerçek klasöre çevir
+# (içindeki dosyaları stow ardından tek tek bağlar).
+unfold_dirs() {
+  local package=$1 root=$DOTFILES/$1/home/zerohidz rel target
+  while IFS= read -r -d '' rel; do
+    rel=${rel#./}
+    target=$HOME/$rel
+    [[ -L $target && -d $target ]] || continue
+    [[ $(realpath -- "$target") == "$DOTFILES"/* ]] || continue
+    echo "  klasör bağı açılıyor: ~/$rel"
+    run rm -- "$target"
+    run mkdir -p -- "$target"
+  done < <(cd "$root" && find . -mindepth 1 -type d -print0)
 }
 
 stow_package() {
   local package=$1 args=(--dir="$DOTFILES/$package/home" --target="$HOME" --restow)
   [[ -d $DOTFILES/$package/home/zerohidz ]] || { echo "Paket yok, atlandı: $package" >&2; return; }
   [[ -n ${IGNORE[$package]-} ]] && args+=(--ignore="${IGNORE[$package]}")
-  [[ -n ${NO_FOLDING[$package]-} ]] && args+=(--no-folding)
+  args+=(--no-folding)
   echo "→ $package"
+  unfold_dirs "$package"
   drop_absolute_links "$package"
   if ((ADOPT)); then
     # Canlı dosya repodakinin yerine geçer; farkı commit'ten önce git diff ile gör.
