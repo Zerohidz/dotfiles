@@ -172,6 +172,9 @@ drop_absolute_links() {
     target=$HOME/$rel
     [[ -L $target ]] || continue
     [[ $(realpath -m -- "$target") == $(realpath -m -- "$root/$rel") ]] || continue
+    # stow'un kendi yazacağı bağ zaten buysa dokunma: her çalıştırmada silip yeniden kurmak
+    # Hyprland'in config'i boşlukta okuyup "module not found" vermesine yol açıyordu.
+    [[ $(readlink -- "$target") == "$(realpath -ms --relative-to="$(dirname -- "$target")" -- "$root/$rel")" ]] && continue
     run rm -- "$target"
   done < <(cd "$root" && find . \( -type f -o -type l \) -print0)
 }
@@ -192,7 +195,7 @@ unfold_dirs() {
 }
 
 stow_package() {
-  local package=$1 args=(--dir="$DOTFILES/$package/home" --target="$HOME" --restow)
+  local package=$1 args=(--dir="$DOTFILES/$package/home" --target="$HOME" --stow) # restow değil: doğru bağları söküp yeniden kurar, Hyprland arada config okur
   [[ -d $DOTFILES/$package/home/zerohidz ]] || { echo "Paket yok, atlandı: $package" >&2; return; }
   [[ -n ${IGNORE[$package]-} ]] && args+=(--ignore="${IGNORE[$package]}")
   args+=(--no-folding)
