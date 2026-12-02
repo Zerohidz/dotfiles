@@ -106,6 +106,15 @@ fi
 
 if ((COMMIT)); then
   git add -A
+  # Yanlışlıkla repoya düşen özel anahtar (ör. ~/.dotfiles içinde çalıştırılan ssh-keygen) gönderilmesin.
+  leaked=$(git diff --cached --name-only -z | xargs -0 -r grep -l -- '-----BEGIN [A-Z ]*PRIVATE KEY-----' 2>/dev/null || true)
+  if [[ -n $leaked ]]; then
+    git reset -q
+    echo "DURDU: özel anahtar içeren dosya commit'e girecekti, hiçbir şey commit edilmedi:" >&2
+    sed 's/^/  /' <<<"$leaked" >&2
+    echo "Dosyayı repodan çıkar (ör. ~/.ssh altına taşı) ve tekrar çalıştır." >&2
+    exit 1
+  fi
   git diff --cached --quiet && { echo "Commit edilecek değişiklik yok."; exit 0; }
   git commit -q -m "update: $(hostname) $(date +%F)"
   git pull --rebase -q && git push -q
