@@ -16,6 +16,7 @@ nyaa-bin
 objconv
 opera-gx
 pandoc-bin
+powershell-bin
 ripdrag
 rtk
 via

@@ -81,6 +81,17 @@ done
 
 if [[ $OS == macos ]]; then update_macos; else update_linux; fi
 
+# ~/.bashrc Omarchy'nin dosyası, repoda değil: oraya yazılan kişisel satır yeni makineye gitmez.
+# Omarchy'nin kendi satırları ve linux.sh/commands.sh kaynak satırları dışındaki tanımları göster.
+if [[ $OS == linux && -r $HOME/.bashrc ]]; then
+  stray=$(grep -nE '^[[:space:]]*(alias|export|function|bind|source|\.)[[:space:]]|^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*[[:space:]]*\(\)' "$HOME/.bashrc" |
+    grep -vE 'OMARCHY_PATH|/etc/omarchy\.conf|\.config/shell/(linux|commands)\.sh' || true)
+  if [[ -n $stray ]]; then
+    echo "== ~/.bashrc'de repoda olmayan tanımlar (Linux'a özelse ~/.config/shell/linux.sh'a, ortaksa commands.sh'a taşı)"
+    sed 's/^/  satır /' <<<"$stray"
+  fi
+fi
+
 echo "== Kopan bağlar (programın yeniden yazdığı ayar dosyaları)"
 "$DOTFILES/install.sh" --check
 
