@@ -3,9 +3,11 @@
 #   powershell -ExecutionPolicy Bypass -File install.ps1            # hepsi
 #   powershell -ExecutionPolicy Bypass -File install.ps1 -DryRun    # yalnız ne yapılacağını göster
 #   ... install.ps1 -Only packages,links,nvim,kanata                 # yalnız seçilen adımlar
+#   ... install.ps1 -Setup temel|full                                 # paket seçimi; verilmezse sorar
 #
 # Adımlar:
-#   packages  packages/winget.txt içindeki paketler (winget)
+#   packages  temel: packages/winget.txt (git, nvim, ripgrep, fd, fzf, yazi, zoxide, eza)
+#             full:  + packages/winget-full.txt (zig, node, lazygit: nvim'in treesitter/LSP ihtiyaçları)
 #   links     Windows'ta da çalışan ayarlar (şimdilik yazi) symlink'lenir
 #   nvim      github.com/Zerohidz/nvim → %LOCALAPPDATA%\nvim (ayrı repo, kendi geçmişi)
 #   kanata    github.com/Zerohidz/kanata-setup → ~\dev\kanata-setup, Task Scheduler görevi,
@@ -17,6 +19,7 @@
 
 param(
   [switch]$DryRun,
+  [ValidateSet('temel', 'full')][string]$Setup,
   [string[]]$Only = @('packages', 'links', 'nvim', 'kanata')
 )
 
@@ -78,7 +81,17 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
 if (Step 'packages') {
   Write-Host '-> winget paketleri'
   if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw 'winget yok: Microsoft Store''dan "App Installer"ı kur.' }
-  foreach ($id in Read-List (Join-Path $Dotfiles 'packages\winget.txt')) {
+  if (-not $Setup) {
+    if ($DryRun -or -not [Environment]::UserInteractive) { $Setup = 'temel' }
+    else {
+      $answer = Read-Host 'Kurulum: [t]emel (git, nvim, ripgrep, fd, fzf, yazi, zoxide, eza) / [f]ull (+ zig, node, lazygit). Enter = temel'
+      $Setup = if ($answer -match '^f') { 'full' } else { 'temel' }
+    }
+  }
+  Write-Host "   kurulum: $Setup"
+  $ids = @(Read-List (Join-Path $Dotfiles 'packages\winget.txt'))
+  if ($Setup -eq 'full') { $ids += Read-List (Join-Path $Dotfiles 'packages\winget-full.txt') }
+  foreach ($id in $ids) {
     # Biri kurulamazsa diğerleri devam etsin.
     Run {
       winget install --id $id -e --accept-package-agreements --accept-source-agreements --disable-interactivity

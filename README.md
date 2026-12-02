@@ -38,7 +38,7 @@ powershell -ExecutionPolicy Bypass -File $HOME\.dotfiles\install.ps1 -DryRun
 powershell -ExecutionPolicy Bypass -File $HOME\.dotfiles\install.ps1
 ```
 
-- `packages/winget.txt`: yalnız temel terminal araçları (git, nvim, ripgrep, fd, fzf, yazi, zoxide, eza). zig ve node isteğe bağlı, dosyada yorum satırı. Listeyi elle düzenle.
+- Paketler için kurulumda sorar (ya da `-Setup temel|full`): **temel** = `packages/winget.txt` (git, nvim, ripgrep, fd, fzf, yazi, zoxide, eza); **full** = temel + `packages/winget-full.txt` (zig: treesitter derleyicisi, node: bazı LSP'ler, lazygit). `-DryRun`'da ve etkileşimsiz çalışmada temel.
 - yazi ayarları `%APPDATA%\yazi\config`'e symlink'lenir. Symlink için Geliştirici Modu açık olmalı (Ayarlar → Sistem → Geliştiriciler için) ya da yönetici PowerShell; yoksa kopyalanır.
 - nvim → `%LOCALAPPDATA%\nvim` (klon).
 - kanata → `~\dev\kanata-setup` klonu, Task Scheduler görevi, config doğrudan repodaki `config.kbd`'den okunur. Klavye düzenini güncellemek: `git -C ~\dev\kanata-setup pull`, sonra `Start-ScheduledTask kanata` (ya da oturumu kapatıp aç).
