@@ -1,5 +1,6 @@
 # AUR paketleri (yay). -debug paketleri hariç.
 kanata-bin  # sabit: burada binary ~/.local/bin, pacman kaydı yok
+neovide-nightly-bin  # sabit checksum-atla: nightly dosyası her gün değişir, PKGBUILD sağlama toplamı tutmaz
 ani-cli
 aspnet-runtime-9.0
 chatgpt-desktop
@@ -10,7 +11,6 @@ dotnet-sdk-9.0
 go-solar-system-bin
 horizon-launcher-bin
 jdownloader2
-neovide-nightly-bin
 neovim-nightly-bin
 nyaa-bin
 objconv

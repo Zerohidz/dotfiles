@@ -274,15 +274,22 @@ install_packages() {
   local pacman_yes=() yay_yes=()
   ((YES)) && pacman_yes=(--noconfirm --ask 4)
   # Menüler kapatılır (yalnız cevaplanırsa yay soruyu yine ekrana basar).
-  ((YES)) && yay_yes=(--noconfirm --cleanmenu=false --diffmenu=false --editmenu=false --removemake)
+  # --ask 4 burada da: ör. neovim-nightly-bin Omarchy'nin neovim'iyle çakışır, yoksa kurulum iptal olur.
+  ((YES)) && yay_yes=(--noconfirm --ask 4 --cleanmenu=false --diffmenu=false --editmenu=false --removemake)
   ((${#repo[@]})) && run sudo pacman -S --needed "${pacman_yes[@]}" "${repo[@]}"
   mapfile -t aur < <(read_list "$DOTFILES/packages/aur.txt")
   if ((${#aur[@]})); then
     command -v yay >/dev/null || { echo "yay yok: AUR paketleri atlandı." >&2; return 0; }
     # Her paket ayrı: biri derlenemezse diğerleri yine kurulsun.
+    # "checksum-atla" işaretli paketler (aur.txt'te yorum): kaynağı her gün değişen nightly -bin
+    # paketleri. PKGBUILD'deki sağlama toplamı dünkü dosyanınki olduğu için doğrulama hep düşer.
+    local skipsum
+    skipsum=$(grep -E '^[^#].*#.*checksum-atla' "$DOTFILES/packages/aur.txt" | sed 's/[[:space:]]*#.*//')
     for p in "${aur[@]}"; do
       pacman -Qq "$p" >/dev/null 2>&1 && continue
-      run yay -S --needed "${yay_yes[@]}" "$p" || echo "AUR kurulamadı: $p" >&2
+      local extra=()
+      grep -qx -- "$p" <<<"$skipsum" && extra=(--mflags --skipchecksums)
+      run yay -S --needed "${yay_yes[@]}" "${extra[@]}" "$p" || echo "AUR kurulamadı: $p" >&2
     done
   fi
   echo "Donanıma özel paketler kurulmadı, gerekirse bak: packages/hardware.txt"
