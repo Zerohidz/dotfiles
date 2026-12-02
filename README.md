@@ -6,11 +6,11 @@
 
 ```sh
 git clone git@github.com:Zerohidz/dotfiles ~/.dotfiles
-~/.dotfiles/install.sh -n --all   # önce ne yapacağını gör
-~/.dotfiles/install.sh --all
+~/.dotfiles/install.sh -n   # önce ne yapacağını gör
+~/.dotfiles/install.sh
 ```
 
-`--all` sırasıyla şunları yapar:
+Linux'ta argümansız `install.sh` sırasıyla şunları yapar (tek adım için `--packages`, `--extras`, `--system`; yalnız stow için paket adı, ör. `./install.sh hypr`):
 
 1. `--packages`: `packages/pacman.txt` (pacman) ve `packages/aur.txt` (yay, tek tek) kurar. Omarchy'nin kendi paketleri listede yok, Omarchy kurulumu getiriyor. `packages/hardware.txt` (bu makinenin ASUS/NVIDIA/bootloader paketleri) kurulmaz, bakıp elle seç.
 2. Ayar paketlerini `$HOME`'a stow'lar. Çakışan dosyalar `~/.dotfiles-backup/<zaman>/` altına taşınır, silinmez.
@@ -20,7 +20,7 @@ git clone git@github.com:Zerohidz/dotfiles ~/.dotfiles
 
 Kurulumdan sonra: `monitors.lua` makineye özel olduğu için repoda değil, `~/.config/hypr/monitors.lua`'yı yeni ekrana göre ayarla.
 
-macOS'ta aynı komut (`--all` olmadan) Homebrew ile ortak paketleri kurar.
+macOS'ta aynı komut yalnız Homebrew araçlarını ve ortak ayar paketlerini kurar.
 
 ## Kopan bağlar
 

@@ -2,13 +2,12 @@
 # Kurulum: dotfiles paketlerini $HOME'a stow'lar, eksik araçları kurar, fish'i login shell yapar.
 # macOS (Homebrew) ve Linux (Arch/Omarchy) için aynı komut:
 #
-#   ./install.sh              # paketler + araçlar + login shell
+#   ./install.sh              # her şey: Linux'ta paketler, ayarlar, repolar, eklentiler, kanata
 #   ./install.sh -n           # yalnız ne yapılacağını göster
-#   ./install.sh shell kitty  # yalnız adı verilen paketler
-#   ./install.sh --system     # Linux: /etc paketleri (iwd) + kanata system servisi, sudo ile
-#   ./install.sh --packages   # Linux: packages/pacman.txt + aur.txt (yay) kur
-#   ./install.sh --extras     # Linux: nvim + kanata-setup repoları, Omarchy eklenti/temaları
-#   ./install.sh --all        # yeni makine: yukarıdakilerin hepsi
+#   ./install.sh shell kitty  # yalnız adı verilen ayar paketlerini stow'la, başka bir şey yapma
+#   ./install.sh --packages   # yalnız bu adım (+ ayarların stow'u); birden fazla verilebilir:
+#   ./install.sh --extras     #   nvim + kanata-setup repoları, Omarchy eklenti/temaları
+#   ./install.sh --system     #   /etc paketleri (iwd) + kanata system servisi, sudo ile
 #   ./install.sh --check      # symlink'i kopmuş (programın yeniden yazdığı) dosyaları listele
 #   ./install.sh --adopt hypr # kopan canlı dosyaları pakete geri al, yeniden symlink'le
 #
@@ -29,7 +28,7 @@ for arg in "$@"; do
     --system) SYSTEM=1 ;;
     --packages) PKGS=1 ;;
     --extras) EXTRAS=1 ;;
-    --all) SYSTEM=1 PKGS=1 EXTRAS=1 ;;
+    --all) SYSTEM=1 PKGS=1 EXTRAS=1 ;; # eski ad; artık varsayılan
     --check) CHECK=1 ;;
     --adopt) ADOPT=1 ;;
     -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
@@ -43,6 +42,12 @@ case $(uname -s) in
   Linux) OS=linux ;;
   *) echo "Desteklenmeyen sistem: $(uname -s)" >&2; exit 1 ;;
 esac
+
+# Hiçbir adım ya da paket seçilmediyse her şeyi yap (yeni makine). Adım seçildiyse yalnız o;
+# paket adı verildiyse yalnız o paketlerin stow'u (araç kurulumu, login shell de yok).
+if ((!PKGS && !EXTRAS && !SYSTEM && !CHECK && !ADOPT && ${#SELECTED[@]} == 0)) && [[ $OS == linux ]]; then
+  PKGS=1 EXTRAS=1 SYSTEM=1
+fi
 
 # Paketler: <paket>/home/zerohidz/<$HOME'a göre yol>. "zerohidz" kullanıcı adı değil, staging kökü.
 COMMON=(shell kitty tmux yazi chawan)
@@ -287,7 +292,7 @@ if ((CHECK)); then
 fi
 
 ((PKGS)) && install_packages
-install_tools
+((${#SELECTED[@]} || ADOPT)) || install_tools
 for package in "${PACKAGES[@]}"; do
   stow_package "$package"
 done
