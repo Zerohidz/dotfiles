@@ -113,9 +113,11 @@ install_tools() {
   # w: Vikipedi özeti (npm paketi). Omarchy'de global npm paketlerini mise tutar.
   if ! command -v wikit >/dev/null; then
     if [[ $OS == linux ]] && command -v mise >/dev/null; then
-      # mise az indirilen paketleri reddeder (wikit ~90/hafta); onay vermek kullanıcının kararı.
-      run mise use -g npm:wikit ||
-        echo "wikit kurulmadı (mise hatası yukarıda; w komutu dışında hiçbir şeyi etkilemez). Sonra: mise use -g node@lts npm:wikit" >&2
+      # Kurmaya çalışılmaz: mise haftada 1000'den az indirilen npm paketini reddeder (wikit ~20),
+      # ayrıca Omarchy node'u "lazy" tanımlar ve kurulmadan npm: araçları çözülemez.
+      # Paketi onaylamak kullanıcının kararı.
+      echo "w komutu için wikit kurulmadı (az indirilen npm paketi, onay gerekir). İstersen:" >&2
+      echo "  mise install node@latest && mise use -g 'npm:wikit[allow_low_downloads=true]'" >&2
     elif command -v npm >/dev/null; then
       run npm install -g wikit
     else
