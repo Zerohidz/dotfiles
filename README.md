@@ -21,7 +21,32 @@ Linux'ta argümansız `install.sh` sırasıyla şunları yapar (tek adım için 
 
 Kurulumdan sonra: `monitors.lua` makineye özel olduğu için repoda değil, `~/.config/hypr/monitors.lua`'yı yeni ekrana göre ayarla.
 
-macOS'ta aynı komut yalnız Homebrew araçlarını ve ortak ayar paketlerini kurar.
+## macOS
+
+Aynı iki komut (`git clone` + `install.sh`). Paketler `packages/Brewfile`'dan (`brew bundle`) gelir, ortak ayarlar (shell, kitty, tmux, yazi, chawan) stow'lanır, nvim klonlanır. Omarchy, kanata ve `/etc` adımları yok (kanata'nın macOS kurulumu henüz yok).
+
+Brewfile'ı Mac üretir: Mac'te `./update.sh --commit` (`brew bundle dump`). İlk sefer bunu yapmadan `install.sh` paket adımını atlar.
+
+## Windows
+
+Arch/AUR paketleri yerine winget; Linux'a özel ayarlar (hypr, Omarchy, kitty, tmux, fish) yok.
+
+```powershell
+winget install --id Git.Git -e          # sonra yeni bir PowerShell aç
+git clone git@github.com:Zerohidz/dotfiles $HOME\.dotfiles
+powershell -ExecutionPolicy Bypass -File $HOME\.dotfiles\install.ps1 -DryRun
+powershell -ExecutionPolicy Bypass -File $HOME\.dotfiles\install.ps1
+```
+
+- `packages/winget.txt`: nvim ve eklentilerinin ihtiyaçları (ripgrep, fd, fzf, zig, node, lazygit), yazi, zoxide, eza. Listeyi elle düzenle.
+- yazi ayarları `%APPDATA%\yazi\config`'e symlink'lenir. Symlink için Geliştirici Modu açık olmalı (Ayarlar → Sistem → Geliştiriciler için) ya da yönetici PowerShell; yoksa kopyalanır.
+- nvim → `%LOCALAPPDATA%\nvim` (klon).
+- kanata → `~\dev\kanata-setup` klonu, Task Scheduler görevi, config doğrudan repodaki `config.kbd`'den okunur. Klavye düzenini güncellemek: `git -C ~\dev\kanata-setup pull`, sonra `Start-ScheduledTask kanata` (ya da oturumu kapatıp aç).
+- Tek adım: `install.ps1 -Only nvim,kanata`.
+
+## nvim
+
+Ayrı repo ([Zerohidz/nvim](https://github.com/Zerohidz/nvim)), kendi geçmişiyle yürür; dotfiles üç sistemde de onu klonlar (Linux/macOS `~/.config/nvim`, Windows `%LOCALAPPDATA%\nvim`). Değişiklikleri o repoda commit/push et.
 
 ## Bu makinede bir şey değişince
 

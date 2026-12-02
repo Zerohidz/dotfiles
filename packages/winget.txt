@@ -1,0 +1,15 @@
+# Windows paketleri: winget install --id <id> -e. install.ps1 kurar.
+# Kimlikleri doğrulamak için: winget search <ad>
+Git.Git
+Neovim.Neovim
+# nvim eklentileri için: telescope/grep, treesitter derleyicisi, mason (node), lazygit
+BurntSushi.ripgrep.MSVC
+sharkdp.fd
+junegunn.fzf
+zig.zig
+OpenJS.NodeJS.LTS
+JesseDuffield.lazygit
+# dosya yöneticisi ve kabuk araçları
+sxyazi.yazi
+ajeetdsouza.zoxide
+eza-community.eza

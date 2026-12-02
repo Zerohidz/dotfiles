@@ -48,8 +48,9 @@ esac
 
 # Hiçbir adım ya da paket seçilmediyse her şeyi yap (yeni makine). Adım seçildiyse yalnız o;
 # paket adı verildiyse yalnız o paketlerin stow'u (araç kurulumu, login shell de yok).
-if ((!PKGS && !EXTRAS && !SYSTEM && !CHECK && !ADOPT && ${#SELECTED[@]} == 0)) && [[ $OS == linux ]]; then
-  PKGS=1 EXTRAS=1 SYSTEM=1
+if ((!PKGS && !EXTRAS && !SYSTEM && !CHECK && !ADOPT && ${#SELECTED[@]} == 0)); then
+  PKGS=1 EXTRAS=1
+  [[ $OS == linux ]] && SYSTEM=1 # macOS'ta /etc paketi ve kanata yok
 fi
 
 # Paketler: <paket>/home/zerohidz/<$HOME'a göre yol>. "zerohidz" kullanıcı adı değil, staging kökü.
@@ -235,7 +236,19 @@ choose_channel() {
 # --- Paketler (Linux) ------------------------------------------------------------
 read_list() { sed -e 's/#.*//' -e 's/[[:space:]]//g' "$1" | grep -v '^$'; }
 
+# macOS: packages/Brewfile (Mac'te ./update.sh üretir: brew bundle dump).
+install_packages_macos() {
+  command -v brew >/dev/null || { echo "Önce Homebrew kur: https://brew.sh" >&2; exit 1; }
+  if [[ ! -f $DOTFILES/packages/Brewfile ]]; then
+    echo "packages/Brewfile yok: Mac'te bir kez ./update.sh --commit çalıştır, liste oluşsun." >&2
+    return 0
+  fi
+  # Biri kurulamazsa bundle diğerlerine devam eder, sonda özet verir.
+  run brew bundle --file="$DOTFILES/packages/Brewfile" || echo "Brewfile'daki bazı paketler kurulamadı (yukarıya bak)." >&2
+}
+
 install_packages() {
+  [[ $OS == macos ]] && { install_packages_macos; return 0; }
   [[ $OS == linux ]] || return 0
   local repo=() aur=() missing=() p available
   available=$(pacman -Slq | sort -u)
@@ -269,10 +282,10 @@ clone_repo() {
 }
 
 install_extras() {
-  [[ $OS == linux ]] || return 0
   local url
   echo "→ repolar"
   clone_repo "$NVIM_REPO" "$HOME/.config/nvim"
+  [[ $OS == linux ]] || return 0 # aşağısı Omarchy'ye özel; kanata'nın macOS kurulumu yok
   clone_repo "$KANATA_REPO" "$KANATA_DIR"
   echo "→ Omarchy eklentileri (açık olanlar omarchy paketindeki shell.json'da)"
   while read -r url; do

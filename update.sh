@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Bu makinedeki güncel durumu repoya yazar (install.sh'ın tersi). Linux/Omarchy.
+# Bu makinedeki güncel durumu repoya yazar (install.sh'ın tersi). Linux/Omarchy ve macOS.
+# macOS'ta paket listesi packages/Brewfile (brew bundle dump: formula, cask, tap, mas).
 #
 #   ./update.sh            # listeleri yenile, kopan bağları göster, farkı özetle
 #   ./update.sh --commit   # + commit ve push
@@ -16,7 +17,19 @@ DOTFILES=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 P=$DOTFILES/packages
 COMMIT=0
 [[ ${1-} == --commit ]] && COMMIT=1
-[[ $(uname -s) == Linux ]] || { echo "Yalnız Linux." >&2; exit 1; }
+case $(uname -s) in
+  Linux) OS=linux ;;
+  Darwin) OS=macos ;;
+  *) echo "Desteklenmeyen sistem (Windows için listeyi elle düzenle: packages/winget.txt)." >&2; exit 1 ;;
+esac
+
+update_macos() {
+  command -v brew >/dev/null || { echo "Homebrew yok." >&2; exit 1; }
+  # --no-vscode: VS Code eklentileri Brewfile'a girmesin (editör kendi senkronunu yapıyor).
+  brew bundle dump --file="$P/Brewfile" --force --no-vscode
+}
+
+update_linux() {
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -63,6 +76,10 @@ for d in "$HOME"/.config/omarchy/themes/*/; do
   [[ -d $DOTFILES/omarchy/home/zerohidz/.config/omarchy/themes/$n ]] ||
     echo "Kendi teman repoda değil: $n → cp -r ~/.config/omarchy/themes/$n $DOTFILES/omarchy/home/zerohidz/.config/omarchy/themes/ && ./install.sh omarchy"
 done
+
+}
+
+if [[ $OS == macos ]]; then update_macos; else update_linux; fi
 
 echo "== Kopan bağlar (programın yeniden yazdığı ayar dosyaları)"
 "$DOTFILES/install.sh" --check
