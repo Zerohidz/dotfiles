@@ -22,6 +22,17 @@ Kurulumdan sonra: `monitors.lua` makineye özel olduğu için repoda değil, `~/
 
 macOS'ta aynı komut yalnız Homebrew araçlarını ve ortak ayar paketlerini kurar.
 
+## Bu makinede bir şey değişince
+
+```sh
+./update.sh            # paket/eklenti/tema listelerini yenile, kopan bağları ve farkı göster
+./update.sh --commit   # + commit, push
+```
+
+Listeler şöyle çıkar: `pacman.txt` = `pacman -Qqen` (elle kurulan resmi depo paketleri), `aur.txt` = `pacman -Qqem` (hiçbir depoda olmayan, yani AUR). İkisinden de Omarchy'nin kendi listesi ve `hardware.txt` düşülür. Kaldırdığın paket listeden de çıkar. Kurulu olmasa da listede kalması gerekene satır sonunda `# sabit` yaz.
+
+Yeni bir program ayarını takibe almak elle: dosyayı `<paket>/home/zerohidz/<yol>` altına kopyala, `./install.sh --adopt <paket>`.
+
 ## Kopan bağlar
 
 Omarchy ve bazı programlar ayar dosyasını yeni dosya yazıp taşıyarak kaydeder. Bu durumda symlink kopar, canlı dosya bağımsız bir kopyaya döner ve repo geride kalır (`bindings.lua` ve `shell.json` böyle). Arada bir kontrol et:

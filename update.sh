@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Bu makinedeki güncel durumu repoya yazar (install.sh'ın tersi). Linux/Omarchy.
+#
+#   ./update.sh            # listeleri yenile, kopan bağları göster, farkı özetle
+#   ./update.sh --commit   # + commit ve push
+#
+# Paket listeleri şöyle çıkar:
+#   pacman.txt  = elle kurulan (pacman -Qqen: senin "kur" dediğin, bağımlılık değil) resmi depo paketleri
+#   aur.txt     = elle kurulan yabancı paketler (pacman -Qqem: hiçbir depoda olmayan → AUR)
+#   İkisinden de düşülenler: Omarchy'nin kendi listesi (/usr/share/omarchy/install/*.packages,
+#   yeni makinede Omarchy kurulumu getiriyor) ve hardware.txt'tekiler (bu makineye özel, elle tutulur).
+#   Bir paketi kaldırırsan sonraki çalıştırmada listeden de düşer.
+set -euo pipefail
+
+DOTFILES=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+P=$DOTFILES/packages
+COMMIT=0
+[[ ${1-} == --commit ]] && COMMIT=1
+[[ $(uname -s) == Linux ]] || { echo "Yalnız Linux." >&2; exit 1; }
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+# Düşülecekler: Omarchy'nin listesi + hardware.txt
+{ cat /usr/share/omarchy/install/*.packages 2>/dev/null
+  cat "$P/hardware.txt"
+} | sed 's/#.*//' | tr -s ' \t' '\n' | grep -v '^$' | sort -u > "$tmp/skip"
+
+# Başlık yorumlarını koru, gövdeyi yenile.
+# "# sabit" ile biten satırlar bu makinede kurulu olmasa da listede kalır (ör. kanata-bin:
+# burada binary ~/.local/bin'de, yeni makinede AUR'dan gelmeli).
+write_list() { # dosya, kaynak
+  { grep '^#' "$1" || true
+    grep -E '^[^#].*#[[:space:]]*sabit' "$1" || true
+    sort -u "$2" | comm -23 - "$tmp/skip" |
+      grep -vxFf <(grep -E '^[^#].*#[[:space:]]*sabit' "$1" | sed 's/[[:space:]]*#.*//') || true
+  } > "$tmp/out"
+  mv "$tmp/out" "$1"
+}
+pacman -Qqen > "$tmp/native"
+pacman -Qqem | grep -v -- '-debug$' > "$tmp/foreign" || true
+write_list "$P/pacman.txt" "$tmp/native"
+write_list "$P/aur.txt" "$tmp/foreign"
+
+# Omarchy eklentileri ve indirilen temalar: git remote'larından.
+remotes() { # klasör
+  local d
+  for d in "$1"/*/; do git -C "$d" remote get-url origin 2>/dev/null || true; done
+}
+{ grep '^#' "$P/omarchy-plugins.txt"; remotes "$HOME/.config/omarchy/plugins"; } > "$tmp/pl" && mv "$tmp/pl" "$P/omarchy-plugins.txt"
+{ grep '^#' "$P/omarchy-themes.txt"; remotes "$HOME/.config/omarchy/themes"; } > "$tmp/th" && mv "$tmp/th" "$P/omarchy-themes.txt"
+
+# git remote'u olmayan (elle yapılmış) tema repoda yoksa haber ver.
+for d in "$HOME"/.config/omarchy/themes/*/; do
+  n=$(basename "$d")
+  git -C "$d" remote get-url origin >/dev/null 2>&1 && continue
+  [[ -d $DOTFILES/omarchy/home/zerohidz/.config/omarchy/themes/$n ]] ||
+    echo "Kendi teman repoda değil: $n → cp -r ~/.config/omarchy/themes/$n $DOTFILES/omarchy/home/zerohidz/.config/omarchy/themes/ && ./install.sh omarchy"
+done
+
+echo "== Kopan bağlar (programın yeniden yazdığı ayar dosyaları)"
+"$DOTFILES/install.sh" --check
+
+cd "$DOTFILES"
+echo "== Repo farkı"
+git add -A packages
+git status --short
+git diff --cached --stat -- packages | tail -1
+if ! git diff --cached --quiet -- packages; then
+  git diff --cached -U0 -- packages | grep -E '^[+-][^+-]' | sed 's/^+/  eklendi: /; s/^-/  çıktı:   /'
+fi
+
+if ((COMMIT)); then
+  git add -A
+  git diff --cached --quiet && { echo "Commit edilecek değişiklik yok."; exit 0; }
+  git commit -q -m "update: $(hostname) $(date +%F)"
+  git pull --rebase -q && git push -q
+  echo "Push edildi."
+else
+  echo "Uygunsa: ./update.sh --commit (kopan bağlar varsa önce ./install.sh --adopt <paket>)"
+fi

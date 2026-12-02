@@ -1,4 +1,5 @@
 # AUR paketleri (yay). -debug paketleri hariç.
+kanata-bin  # sabit: burada binary ~/.local/bin, pacman kaydı yok
 ani-cli
 aspnet-runtime-9.0
 chatgpt-desktop
@@ -20,4 +21,3 @@ rtk
 via
 warpd
 windscribe
-kanata-bin
