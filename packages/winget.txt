@@ -1,15 +1,15 @@
 # Windows paketleri: winget install --id <id> -e. install.ps1 kurar.
+# Yalnız temel terminal araçları. kanata winget'ten gelmez, install.ps1 kanata-setup ile kurar.
 # Kimlikleri doğrulamak için: winget search <ad>
 Git.Git
 Neovim.Neovim
-# nvim eklentileri için: telescope/grep, treesitter derleyicisi, mason (node), lazygit
 BurntSushi.ripgrep.MSVC
 sharkdp.fd
 junegunn.fzf
-zig.zig
-OpenJS.NodeJS.LTS
-JesseDuffield.lazygit
-# dosya yöneticisi ve kabuk araçları
 sxyazi.yazi
 ajeetdsouza.zoxide
 eza-community.eza
+
+# İsteğe bağlı (başındaki # işaretini kaldırınca kurulur):
+# zig.zig            # C derleyicisi: nvim-treesitter parser'larını derler; yoksa sözdizimi renklendirme eksik kalır
+# OpenJS.NodeJS.LTS  # mason'ın bazı LSP'leri (pyright, typescript) node ister
