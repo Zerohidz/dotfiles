@@ -1,0 +1,33 @@
+#!/bin/bash
+
+REMOTE_HOST="optiway"
+REMOTE_DIR="/var/backups/transformer-maintenance"
+LOCAL_DIR="$HOME"
+
+echo "En son backup aranıyor..."
+LATEST=$(ssh "$REMOTE_HOST" "ls -t $REMOTE_DIR/transformer-maintenance-postgres_*.sql.gz | head -1")
+
+if [ -z "$LATEST" ]; then
+  echo "Hata: Backup dosyası bulunamadı!"
+  exit 1
+fi
+
+FILENAME=$(basename "$LATEST")
+LOCAL_GZ="$LOCAL_DIR/$FILENAME"
+LOCAL_SQL="${LOCAL_GZ%.gz}"
+
+echo "Kopyalanıyor: $FILENAME"
+scp "$REMOTE_HOST:$LATEST" "$LOCAL_GZ"
+
+if [ $? -ne 0 ]; then
+  echo "Hata: scp başarısız oldu!"
+  exit 1
+fi
+
+echo "Açılıyor..."
+gunzip -f "$LOCAL_GZ"
+
+echo "Eski backuplar siliniyor..."
+find "$LOCAL_DIR" -maxdepth 1 -name 'transformer-maintenance-postgres_*.sql' ! -name "$(basename "$LOCAL_SQL")" -delete
+
+echo "Tamamlandı: $LOCAL_SQL"

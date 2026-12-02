@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+
+tmux kill-session -t backend 2>/dev/null && echo "backend stopped" || echo "backend: no session"
+tmux kill-session -t client  2>/dev/null && echo "client stopped"  || echo "client: no session"

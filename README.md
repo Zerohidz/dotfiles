@@ -1,21 +1,50 @@
 # dotfiles
 
-Yeni bir makinede (macOS ya da Linux):
+## Yeni Omarchy makinesi
+
+Önce Omarchy'yi kur, sonra GitHub'a SSH anahtarını ekle (repolar `git@github.com` ile çekiliyor):
 
 ```sh
-git clone git@github.com:zerohidz/dotfiles ~/.dotfiles
-~/.dotfiles/install.sh -n   # önce ne yapacağını gör
-~/.dotfiles/install.sh
+git clone git@github.com:Zerohidz/dotfiles ~/.dotfiles
+~/.dotfiles/install.sh -n --all   # önce ne yapacağını gör
+~/.dotfiles/install.sh --all
 ```
 
-`install.sh` sistemi algılar, eksik araçları kurar (Homebrew / pacman), paketleri `$HOME`'a stow'lar, çakışan dosyaları `~/.dotfiles-backup/` altına taşır ve fish'i login shell yapar.
+`--all` sırasıyla şunları yapar:
+
+1. `--packages`: `packages/pacman.txt` (pacman) ve `packages/aur.txt` (yay, tek tek) kurar. Omarchy'nin kendi paketleri listede yok, Omarchy kurulumu getiriyor. `packages/hardware.txt` (bu makinenin ASUS/NVIDIA/bootloader paketleri) kurulmaz, bakıp elle seç.
+2. Ayar paketlerini `$HOME`'a stow'lar. Çakışan dosyalar `~/.dotfiles-backup/<zaman>/` altına taşınır, silinmez.
+3. `--extras`: `~/.config/nvim` ([nvim](https://github.com/Zerohidz/nvim)) ve `~/dev/kanata-setup` repolarını klonlar, `packages/omarchy-plugins.txt` eklentilerini ve `packages/omarchy-themes.txt` temalarını kurar. Temalar uygulanmaz, Omarchy menüsünden seçilir.
+4. `--system` (sudo): `/etc/iwd` ve kanata system servisi (`kanata-setup/linux/install.sh`, `~/.config/kanata/kanata.kbd` → `kanata-setup/config.kbd`).
+5. fish'i login shell yapar.
+
+Kurulumdan sonra: `monitors.lua` makineye özel olduğu için repoda değil, `~/.config/hypr/monitors.lua`'yı yeni ekrana göre ayarla.
+
+macOS'ta aynı komut (`--all` olmadan) Homebrew ile ortak paketleri kurar.
+
+## Kopan bağlar
+
+Omarchy ve bazı programlar ayar dosyasını yeni dosya yazıp taşıyarak kaydeder. Bu durumda symlink kopar, canlı dosya bağımsız bir kopyaya döner ve repo geride kalır (`bindings.lua` ve `shell.json` böyle). Arada bir kontrol et:
+
+```sh
+./install.sh --check          # kopuk/eksik bağları listeler
+./install.sh --adopt hypr     # canlı dosyayı pakete al, yeniden bağla → git diff, commit
+```
+
+## Paketler
 
 | Paket | Sistem | İçerik |
 |---|---|---|
 | shell | ikisi | fish; kişisel ayarlar macOS'ta `~/.zshrc`, Linux'ta `~/.bashrc` ([shell/README.md](shell/README.md)) |
 | kitty | ikisi | ortak `kitty.conf`, sona `macos.conf` / `linux.conf` ekleniyor |
 | tmux, yazi, chawan | ikisi | |
-| hypr | Linux | `bindings.lua` (`bindings.conf` eski, stow'lanmaz) |
-| iwd, keyd | Linux, `/etc` | yalnız `./install.sh --system` ile, sudo |
+| hypr | Linux | `hyprland.lua`, `bindings.lua`, `input.lua`, `looknfeel.lua`, `autostart.lua` (`monitors.lua` yok; `bindings.conf` eski, stow'lanmaz) |
+| omarchy | Linux | bar/shell (`shell.json`: açık eklentiler, bar düzeni), idle, kendi temaların (hackerspace, haikyuu, konya-hackerspace) |
+| autoupdate | Linux | haftalık `omarchy update` hatırlatıcısı (systemd user timer) |
+| bin | Linux | `~/.local/bin` kişisel betikleri (claude-pro, animecix, ...) |
+| scripts | Linux | `~/Scripts`, `~/scripts` (API anahtarı taşıyan `deepseek` ve `glm` repoda değil) |
+| iwd | Linux, `/etc` | yalnız `./install.sh --system` ile, sudo |
+
+Klavye düzeni (kanata) ayrı repoda: [kanata-setup](https://github.com/Zerohidz/kanata-setup), Windows kurulumu da orada.
 
 Tek paket: `./install.sh kitty tmux`. Elle: `stow --dir=<paket>/home --target="$HOME" zerohidz`.

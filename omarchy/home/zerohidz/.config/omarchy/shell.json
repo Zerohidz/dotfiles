@@ -1,0 +1,119 @@
+{
+  "bar": {
+    "background": "opaque",
+    "layout": {
+      "center": [
+        {
+          "format": "ddd d MMM HH:mm",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "omarchy.clock",
+          "verticalFormat": "HH\n—\nmm"
+        }
+      ],
+      "centerBegin": [
+        {
+          "id": "omarchy.indicators"
+        },
+        {
+          "id": "omarchy.elsewhen",
+          "zones": "Istanbul|Europe/Istanbul, Tokyo|Asia/Tokyo"
+        }
+      ],
+      "centerEnd": [
+        {
+          "id": "omarchy.weather"
+        },
+        {
+          "id": "omarchy.system-update"
+        }
+      ],
+      "left": [
+        {
+          "id": "omarchy.menu"
+        },
+        {
+          "id": "omarchy.workspaces"
+        }
+      ],
+      "right": [
+        {
+          "hidden": [
+            "CopyQ_copyq"
+          ],
+          "id": "omarchy.tray"
+        },
+        {
+          "id": "io.github.qempexe.plume"
+        },
+        {
+          "id": "io.github.randazraik.xray"
+        },
+        {
+          "id": "omarchy.keyboard-layout"
+        },
+        {
+          "id": "omarchy.agents"
+        },
+        {
+          "id": "omarchy.bluetooth"
+        },
+        {
+          "id": "omarchy.network"
+        },
+        {
+          "id": "omarchy.mv7plus"
+        },
+        {
+          "id": "omarchy.audio"
+        },
+        {
+          "id": "omarchy.monitor"
+        },
+        {
+          "id": "omarchy.power"
+        }
+      ],
+      "tray": []
+    },
+    "position": "bottom"
+  },
+  "cloneSourceRestores": [
+    "io.github.sirjul1337.lock-explorer",
+    "io.github.mtolhuys.theme-manager"
+  ],
+  "disabledPlugins": [
+    "omarchy.lock",
+    "omarchy.image-picker"
+  ],
+  "dock": {
+    "autohide": true
+  },
+  "idle": {
+    "lock": 300,
+    "screensaver": 150
+  },
+  "plugins": [
+    {
+      "id": "io.github.rmc507.omaread"
+    },
+    {
+      "design": "receipt",
+      "id": "io.github.sirjul1337.lock-explorer",
+      "openAs": "panel",
+      "tourSeen": true
+    },
+    {
+      "id": "io.github.mtolhuys.theme-manager"
+    },
+    {
+      "id": "birdseye.window-overview"
+    },
+    {
+      "id": "io.github.idr4n.clipboard-plus"
+    },
+    {
+      "id": "tenzin.live-wallpaper"
+    }
+  ],
+  "version": 1
+}

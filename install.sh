@@ -5,7 +5,12 @@
 #   ./install.sh              # paketler + araçlar + login shell
 #   ./install.sh -n           # yalnız ne yapılacağını göster
 #   ./install.sh shell kitty  # yalnız adı verilen paketler
-#   ./install.sh --system     # Linux: /etc altındaki paketleri (iwd, keyd) de sudo ile kur
+#   ./install.sh --system     # Linux: /etc paketleri (iwd) + kanata system servisi, sudo ile
+#   ./install.sh --packages   # Linux: packages/pacman.txt + aur.txt (yay) kur
+#   ./install.sh --extras     # Linux: nvim + kanata-setup repoları, Omarchy eklenti/temaları
+#   ./install.sh --all        # yeni makine: yukarıdakilerin hepsi
+#   ./install.sh --check      # symlink'i kopmuş (programın yeniden yazdığı) dosyaları listele
+#   ./install.sh --adopt hypr # kopan canlı dosyaları pakete geri al, yeniden symlink'le
 #
 # Çakışan gerçek dosyalar silinmez: ~/.dotfiles-backup/<zaman>/ altına taşınır.
 set -euo pipefail
@@ -13,12 +18,21 @@ set -euo pipefail
 DOTFILES=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 DRY=0
 SYSTEM=0
+PKGS=0
+EXTRAS=0
+CHECK=0
+ADOPT=0
 SELECTED=()
 for arg in "$@"; do
   case $arg in
     -n|--dry-run) DRY=1 ;;
     --system) SYSTEM=1 ;;
-    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+    --packages) PKGS=1 ;;
+    --extras) EXTRAS=1 ;;
+    --all) SYSTEM=1 PKGS=1 EXTRAS=1 ;;
+    --check) CHECK=1 ;;
+    --adopt) ADOPT=1 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     -*) echo "Bilinmeyen seçenek: $arg" >&2; exit 2 ;;
     *) SELECTED+=("$arg") ;;
   esac
@@ -32,13 +46,20 @@ esac
 
 # Paketler: <paket>/home/zerohidz/<$HOME'a göre yol>. "zerohidz" kullanıcı adı değil, staging kökü.
 COMMON=(shell kitty tmux yazi chawan)
-LINUX_ONLY=(hypr)
-SYSTEM_PACKAGES=(iwd keyd) # <paket>/etc/..., hedef /
+LINUX_ONLY=(hypr autoupdate omarchy bin scripts)
+SYSTEM_PACKAGES=(iwd) # <paket>/etc/..., hedef /
+
+# Ayrı repolar: kendi geçmişleri var, dotfiles yalnız klonlar.
+NVIM_REPO=git@github.com:Zerohidz/nvim.git
+KANATA_REPO=git@github.com:Zerohidz/kanata-setup.git
+KANATA_DIR=$HOME/dev/kanata-setup
 
 # hypr: bindings.conf Lua öncesinden kalma, Omarchy artık bindings.lua okuyor.
 declare -A IGNORE=([hypr]='bindings\.conf')
 # shell: ~/.config/fish katlanırsa fish_variables ve conf.d repoya yazılır; dosya dosya bağla.
-declare -A NO_FOLDING=([shell]=1)
+# Diğer paketlerde de hedef klasör programın kendi dosyalarını tutuyor; klasör symlink'lenirse
+# onlar da repoya yazılır. Yeni makinede klasör henüz yoksa stow onu katlardı.
+declare -A NO_FOLDING=([shell]=1 [hypr]=1 [autoupdate]=1 [omarchy]=1 [bin]=1 [scripts]=1)
 
 if ((${#SELECTED[@]})); then
   PACKAGES=("${SELECTED[@]}")
@@ -121,14 +142,33 @@ backup_conflicts() {
   done < <(cd "$root" && find . \( -type f -o -type l \) -print0)
 }
 
+# Elle kurulmuş mutlak symlink'ler doğru dosyayı gösterse de stow'un değildir ve çakışma sayılır;
+# kaldırılır, stow aynı dosyaya kendi (göreli) bağını kurar.
+drop_absolute_links() {
+  local package=$1 root=$DOTFILES/$1/home/zerohidz rel target
+  while IFS= read -r -d '' rel; do
+    rel=${rel#./}
+    target=$HOME/$rel
+    [[ -L $target && $(readlink -- "$target") == /* ]] || continue
+    [[ $(realpath -m -- "$target") == $(realpath -m -- "$root/$rel") ]] || continue
+    run rm -- "$target"
+  done < <(cd "$root" && find . \( -type f -o -type l \) -print0)
+}
+
 stow_package() {
   local package=$1 args=(--dir="$DOTFILES/$package/home" --target="$HOME" --restow)
   [[ -d $DOTFILES/$package/home/zerohidz ]] || { echo "Paket yok, atlandı: $package" >&2; return; }
   [[ -n ${IGNORE[$package]-} ]] && args+=(--ignore="${IGNORE[$package]}")
   [[ -n ${NO_FOLDING[$package]-} ]] && args+=(--no-folding)
   echo "→ $package"
-  backup_conflicts "$package"
-  run stow "${args[@]}" zerohidz
+  drop_absolute_links "$package"
+  if ((ADOPT)); then
+    # Canlı dosya repodakinin yerine geçer; farkı commit'ten önce git diff ile gör.
+    run stow "${args[@]}" --adopt zerohidz
+  else
+    backup_conflicts "$package"
+    run stow "${args[@]}" zerohidz
+  fi
 }
 
 stow_system_package() {
@@ -136,6 +176,92 @@ stow_system_package() {
   [[ -d $DOTFILES/$package/etc ]] || return
   echo "→ $package (/etc, sudo)"
   run sudo stow --dir="$DOTFILES" --target=/ --restow "$package"
+}
+
+# --- Kontrol ------------------------------------------------------------------
+# Programlar (Omarchy, editörler) dosyayı yeni dosya yazıp taşıyarak kaydedince symlink kopar,
+# canlı dosya bağımsız kopyaya döner ve repo geride kalır.
+check_package() {
+  local package=$1 root=$DOTFILES/$1/home/zerohidz rel target pattern=${IGNORE[$1]-} bad=0
+  [[ -d $root ]] || return 0
+  while IFS= read -r -d '' rel; do
+    rel=${rel#./}
+    [[ -n $pattern && $rel =~ ${pattern}$ ]] && continue
+    target=$HOME/$rel
+    [[ $(realpath -m -- "$target") == $(realpath -m -- "$root/$rel") ]] && continue
+    bad=1
+    if [[ ! -e $target ]]; then echo "  yok:   ~/$rel"
+    elif cmp -s "$target" "$root/$rel"; then echo "  kopuk (aynı içerik): ~/$rel"
+    else echo "  kopuk (FARKLI):      ~/$rel"
+    fi
+  done < <(cd "$root" && find . \( -type f -o -type l \) -print0)
+  ((bad)) && echo "  → $package: ./install.sh --adopt $package (canlıyı al) ya da ./install.sh $package (repodakini geri koy)"
+  return 0
+}
+
+# --- Paketler (Linux) ------------------------------------------------------------
+read_list() { sed -e 's/#.*//' -e 's/[[:space:]]//g' "$1" | grep -v '^$'; }
+
+install_packages() {
+  [[ $OS == linux ]] || return 0
+  local repo=() aur=() missing=() p available
+  available=$(pacman -Slq | sort -u)
+  # Depoda artık olmayan bir paket bütün kurulumu durdurmasın: önce ayıkla.
+  while read -r p; do
+    if grep -qx -- "$p" <<<"$available"; then repo+=("$p"); else missing+=("$p"); fi
+  done < <(read_list "$DOTFILES/packages/pacman.txt")
+  ((${#missing[@]})) && echo "Depoda bulunamadı, atlandı: ${missing[*]}" >&2
+  ((${#repo[@]})) && run sudo pacman -S --needed "${repo[@]}"
+  mapfile -t aur < <(read_list "$DOTFILES/packages/aur.txt")
+  if ((${#aur[@]})); then
+    command -v yay >/dev/null || { echo "yay yok: AUR paketleri atlandı." >&2; return 0; }
+    # Her paket ayrı: biri derlenemezse diğerleri yine kurulsun.
+    for p in "${aur[@]}"; do
+      pacman -Qq "$p" >/dev/null 2>&1 && continue
+      run yay -S --needed "$p" || echo "AUR kurulamadı: $p" >&2
+    done
+  fi
+  echo "Donanıma özel paketler kurulmadı, gerekirse bak: packages/hardware.txt"
+}
+
+clone_repo() {
+  local url=$1 dir=$2
+  [[ -d $dir/.git ]] && { echo "  var: ${dir/#$HOME/\~}"; return 0; }
+  if [[ -e $dir ]]; then
+    echo "  yedek: ${dir/#$HOME/\~} → $backup_root/"
+    run mkdir -p "$backup_root"
+    run mv -- "$dir" "$backup_root/"
+  fi
+  run git clone "$url" "$dir"
+}
+
+install_extras() {
+  [[ $OS == linux ]] || return 0
+  local url
+  echo "→ repolar"
+  clone_repo "$NVIM_REPO" "$HOME/.config/nvim"
+  clone_repo "$KANATA_REPO" "$KANATA_DIR"
+  echo "→ Omarchy eklentileri (açık olanlar omarchy paketindeki shell.json'da)"
+  while read -r url; do
+    [[ -d $HOME/.config/omarchy/plugins && -n $(grep -rlsF "$url" "$HOME"/.config/omarchy/plugins/*/.git/config) ]] && continue
+    run omarchy-plugin-add "$url" --yes || echo "Eklenti kurulamadı: $url" >&2
+  done < <(read_list "$DOTFILES/packages/omarchy-plugins.txt")
+  # omarchy-theme-install her temayı kurunca uygular da; döngüde hepsi sırayla uygulanmasın
+  # diye klasör adı onun kuralıyla (omarchy-/-theme atılır, küçük harf) elle klonlanır.
+  echo "→ Omarchy temaları (uygulanmaz, Omarchy menüsünden seç)"
+  local name
+  while read -r url; do
+    name=$(basename -- "$url" .git | sed -E 's/^omarchy-//; s/-theme$//' | tr '[:upper:]' '[:lower:]')
+    [[ -d $HOME/.config/omarchy/themes/$name ]] && continue
+    run git clone -- "$url" "$HOME/.config/omarchy/themes/$name" || echo "Tema kurulamadı: $url" >&2
+  done < <(read_list "$DOTFILES/packages/omarchy-themes.txt")
+}
+
+install_kanata() {
+  [[ $OS == linux ]] || return 0
+  clone_repo "$KANATA_REPO" "$KANATA_DIR"
+  echo "→ kanata (system servisi, sudo)"
+  run "$KANATA_DIR/linux/install.sh"
 }
 
 # --- Login shell ---------------------------------------------------------------
@@ -155,14 +281,22 @@ set_login_shell() {
   run chsh -s "$fish"
 }
 
+if ((CHECK)); then
+  for package in "${PACKAGES[@]}"; do check_package "$package"; done
+  exit 0
+fi
+
+((PKGS)) && install_packages
 install_tools
 for package in "${PACKAGES[@]}"; do
   stow_package "$package"
 done
+((EXTRAS)) && install_extras
 if ((SYSTEM)) && [[ $OS == linux ]]; then
   for package in "${SYSTEM_PACKAGES[@]}"; do
     stow_system_package "$package"
   done
+  install_kanata
 fi
 if ((${#SELECTED[@]} == 0)) || [[ " ${SELECTED[*]} " == *" shell "* ]]; then
   link_bashrc

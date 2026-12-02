@@ -1,5 +1,5 @@
 [Unit]
-Description=Günlük omarchy update (terminalde şifre sorar)
+Description=Haftalık omarchy update (terminalde şifre sorar)
 After=graphical-session.target
 Requisite=graphical-session.target
 

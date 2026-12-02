@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec ssh -t optiway "psql -h localhost -U postgres -d transformer-maintenance-postgres $(printf '%q ' "$@")"

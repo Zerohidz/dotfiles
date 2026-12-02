@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# Shrink a large (scanned/manga) PDF so bookbinder-js can handle it in-browser.
+#
+# What it does:
+#   1. drops degenerate 0x0-size pages (common scanner export bug, also
+#      crashes ghostscript / breaks bookbinder-js layout)
+#   2. rasterizes every page to a max height in pixels (keeps aspect ratio)
+#   3. detects "spread" pages -- a page landscape-oriented while the rest of
+#      the book is portrait, i.e. two facing pages scanned/merged as one --
+#      and splits each into two portrait pages, right half first (manga
+#      right-to-left reading order), so page count and page order line back
+#      up with the rest of the book
+#   4. rebuilds a PDF from the images with correct page sizes
+#
+# Usage: shrink-pdf <input.pdf> [output.pdf] [max_height_px] [jpeg_quality]
+#   defaults: output = <input>-compressed.pdf, max_height_px = 1600, quality = 85
+#
+# Requires: qpdf, poppler-utils (pdftoppm), imagemagick (magick), img2pdf,
+#   node + pdf-lib (pdf-lib is resolved from bookbinder-js's node_modules)
+
+set -euo pipefail
+
+IN="${1:?usage: shrink-pdf <input.pdf> [output.pdf] [max_height_px] [jpeg_quality]}"
+IN="$(realpath "$IN")"
+OUT="${2:-${IN%.pdf}-compressed.pdf}"
+OUT="$(realpath -m "$OUT")"
+MAXH="${3:-1600}"
+QUALITY="${4:-85}"
+BOOKBINDER_DIR="/home/zerohidz/dev/bookbinder-js"
+
+WORKDIR="$(mktemp -d)"
+trap 'rm -rf "$WORKDIR"' EXIT
+
+echo "== finding degenerate (0x0) pages =="
+PAGE_LIST="$(cd "$BOOKBINDER_DIR" && node -e "
+(async () => {
+  const { PDFDocument } = await import('@cantoo/pdf-lib');
+  const fs = await import('fs');
+  const bytes = fs.readFileSync('$IN');
+  const doc = await PDFDocument.load(bytes);
+  const pages = doc.getPages();
+  const good = [];
+  pages.forEach((p, i) => {
+    const s = p.getSize();
+    if (s.width > 0 && s.height > 0) good.push(i + 1);
+  });
+  if (good.length === pages.length) {
+    console.error('no degenerate pages found');
+  } else {
+    console.error(\`dropping \${pages.length - good.length} degenerate page(s)\`);
+  }
+  console.log(good.join(','));
+})();
+")"
+
+FIXED="$WORKDIR/fixed.pdf"
+qpdf "$IN" --pages "$IN" "$PAGE_LIST" -- "$FIXED"
+
+echo "== rasterizing pages (max height ${MAXH}px, quality $QUALITY) =="
+pdftoppm -jpeg -jpegopt "quality=$QUALITY" -scale-to-y "$MAXH" -scale-to-x -1 \
+  "$FIXED" "$WORKDIR/page"
+
+echo "== checking for merged spread pages =="
+mapfile -t FILES < <(ls "$WORKDIR"/page-*.jpg | sort -V)
+
+portrait_count=0
+landscape_count=0
+declare -A DIM
+for f in "${FILES[@]}"; do
+  read -r w h < <(magick identify -format "%w %h\n" "$f")
+  DIM["$f"]="$w $h"
+  if [ "$w" -gt "$h" ]; then
+    landscape_count=$((landscape_count + 1))
+  else
+    portrait_count=$((portrait_count + 1))
+  fi
+done
+
+DOMINANT=portrait
+[ "$landscape_count" -gt "$portrait_count" ] && DOMINANT=landscape
+
+FINAL=()
+split_count=0
+for idx in "${!FILES[@]}"; do
+  f="${FILES[$idx]}"
+  read -r w h <<<"${DIM[$f]}"
+  is_landscape=false
+  [ "$w" -gt "$h" ] && is_landscape=true
+
+  if [ "$DOMINANT" = portrait ] && $is_landscape; then
+    split_count=$((split_count + 1))
+    half=$((w / 2))
+    right="$WORKDIR/split-$(printf %04d "$idx")-a.jpg"
+    left="$WORKDIR/split-$(printf %04d "$idx")-b.jpg"
+    # manga reads right-to-left: right half is the earlier page
+    magick "$f" -crop "${half}x${h}+${half}+0" +repage "$right"
+    magick "$f" -crop "${half}x${h}+0+0" +repage "$left"
+    FINAL+=("$right" "$left")
+    echo "  split page $((idx + 1)) (${w}x${h}) -> two ${half}x${h} pages"
+  else
+    FINAL+=("$f")
+  fi
+done
+
+if [ "$split_count" -eq 0 ]; then
+  echo "no spread pages found"
+else
+  echo "split $split_count spread page(s)"
+fi
+
+echo "== rebuilding pdf =="
+img2pdf --imgsize 300dpi -o "$OUT" "${FINAL[@]}"
+
+echo "== done =="
+ls -lh "$IN" "$OUT"

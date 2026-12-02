@@ -1,0 +1,256 @@
+#!/usr/bin/env bash
+# animecix — animecix.tv'den anime bölümü indiren fzf arayüzü.
+#
+#   animecix                    canlı arama → sezon → bölüm(ler) seç → indir
+#   animecix <arama>            aramayı bu kelimeyle başlat
+#   animecix <animecix-linki>   bölüm linki: direkt indir
+#                               sezon linki: bölüm seçtir
+#                               anime linki: sezon seçtir
+#   -a, --all                   bölüm seçmeden seçilen sezonun tamamını indir
+#                               (ör. animecix -a <sezon-linki>)
+#   -q, --quality <N>           en fazla N p (ör. -q 480); varsayılan: en yüksek
+#
+# Sezon ekranındaki "Tüm sezonlar" satırı her şeyi indirir.
+# Bölüm seçerken: TAB işaretle, Ctrl-A hepsini seç, Enter indir.
+# Oynatıcı sırası: bölümün tüm Tau yüklemelerinden en iyi kalite → diğerleri (yt-dlp).
+# Ortam: ANIMECIX_DIR (varsayılan ~/Videos/Anime)
+set -euo pipefail
+
+BASE=https://animecix.tv
+UA='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36'
+OUT="${ANIMECIX_DIR:-$HOME/Videos/Anime}"
+FETCH="${ANIMECIX_FETCH:-$HOME/.local/share/animecix/fetch.mjs}"
+SELF="$(readlink -f "$0")"
+TMPD=$(mktemp -d -t animecix.XXXXXX)
+trap 'rm -rf "$TMPD"' EXIT
+
+c_dim=$'\e[2m' c_ok=$'\e[32m' c_err=$'\e[31m' c_hl=$'\e[1;36m' c_off=$'\e[0m'
+say() { printf '%s\n' "$*" >&2; }
+die() { say "${c_err}✗ $*${c_off}"; exit 1; }
+
+for dep in curl jq fzf node yt-dlp; do
+  command -v "$dep" >/dev/null || die "'$dep' bulunamadı"
+done
+
+# --- API -------------------------------------------------------------------
+
+# Arama uç noktası imza istemiyor; fzf'nin reload'u bunu çağırır.
+cmd_search() {
+  local q="${1:-}"
+  [[ ${#q} -ge 2 ]] || return 0
+  curl -sfS -A "$UA" "$BASE/secure/search/$(jq -rn --arg q "$q" '$q|@uri')?limit=20" |
+    jq -r '.results[] | select(.title_type == "anime" or .type == "series")
+      | "\(.id)\t\(.name)  \u001b[2m(\(.year // "?"), \(.season_count // 0) sezon)\u001b[0m"'
+}
+
+# Sezon verisi: sezondaki tüm bölümlerin oynatıcıları tek cevapta geliyor.
+# Siteye gereksiz yük bindirmemek (ve hız sınırına takılmamak) için oturum içinde önbelleğe alınır.
+fetch_season() { # <id> <sezon>
+  local f="$TMPD/$1-$2.json"
+  [[ -s $f ]] || node "$FETCH" "/titles/$1/x/season/$2" >"$f" || die "sezon bilgisi alınamadı (id=$1, sezon=$2)"
+  cat "$f"
+}
+
+safe_name() { tr '/\\:*?"<>|' '_________' <<<"$1" | sed 's/[[:space:]]*$//'; }
+
+# --- indirme ---------------------------------------------------------------
+
+# Bir bölümün TÜM Tau yüklemelerini yoklar (aynı bölüm birden çok kez, farklı
+# kalitelerde yüklenmiş olabiliyor) ve her dosyayı "yükseklik<TAB>etiket<TAB>url"
+# olarak, istenen kaliteye göre en iyiden kötüye sıralı basar.
+tau_candidates() { # <players-tsv>
+  local pname purl pvid id
+  while IFS=$'\t' read -r pname purl pvid; do
+    [[ $purl == *tau-video.xyz/embed/* ]] || continue
+    id=${purl##*/embed/}; id=${id%%\?*}
+    curl -sfS --retry 4 --retry-delay 8 -A "$UA" -e "$purl" "https://tau-video.xyz/api/video/$id?vid=$pvid" |
+      jq -r '.urls[]? | "\((.label | gsub("[^0-9]"; "") | tonumber?) // 0)\t\(.label)\t\(.url)"' || true
+  done <<<"$1" | awk -F'\t' '!seen[$3]++' |
+    if [[ $QUALITY == best ]]; then sort -t$'\t' -k1,1nr
+    else
+      # Sınırın altındakiler büyükten küçüğe, sonra sınırı aşanlar küçükten büyüğe.
+      awk -F'\t' -v q="$QUALITY" '{ print ($1 <= q ? 0 : 1) "\t" ($1 <= q ? -$1 : $1) "\t" $0 }' |
+        sort -t$'\t' -k1,1n -k2,2n | cut -f3-
+    fi
+}
+
+download_tau() { # <yükseklik> <etiket> <url> <hedef-taban>
+  yt-dlp --quiet --progress --no-warnings --referer 'https://tau-video.xyz/' \
+    -o "$4.%(ext)s" -- "$3"
+}
+
+download_other() { # <isim> <embed-url> <hedef-taban>
+  local fmt=(-f 'bv*+ba/b')
+  [[ $QUALITY == best ]] || fmt=(-f "bv*[height<=$QUALITY]+ba/b[height<=$QUALITY]/b")
+  yt-dlp --quiet --progress --no-warnings --no-playlist --referer "$BASE/" \
+    "${fmt[@]}" -o "$3.%(ext)s" -- "$2"
+}
+
+download_episode() { # <season-json> <isim> <sezon> <bölüm>
+  local json=$1 name=$2 s=$3 e=$4 dir base players cands h label url pname purl pvid
+  dir="$OUT/$(safe_name "$name")"
+  base="$dir/$(safe_name "$name") $(printf 'S%02dE%02d' "$s" "$e")"
+  mkdir -p "$dir"
+
+  if compgen -G "$(printf '%q' "$base").*" >/dev/null && ! compgen -G "$(printf '%q' "$base").*.part" >/dev/null; then
+    say "${c_dim}↷ S${s}E${e} zaten var, atlandı${c_off}"
+    return 0
+  fi
+
+  say "${c_hl}↓ $name S${s}E${e}${c_off}"
+  players=$(jq -r --argjson s "$s" --argjson e "$e" '
+    .videos[] | select(.s == $s and .e == $e and .cat != "trailer")
+    | [.name, .url, (.vid|tostring)] | @tsv' <<<"$json")
+  [[ -n $players ]] || { say "${c_err}  oynatıcı yok${c_off}"; return 1; }
+
+  # 1) Tau: tüm yüklemelerin tüm kaliteleri arasından en uygunu, olmazsa sıradaki.
+  cands=$(tau_candidates "$players")
+  if [[ -n $cands ]]; then
+    say "${c_dim}  Tau seçenekleri: $(cut -f2 <<<"$cands" | sort -t p -k1,1nr | uniq -c | awk '{printf "%s%s", (NR>1?", ":""), ($1>1 ? $2" ×"$1 : $2)}')${c_off}"
+    while IFS=$'\t' read -r h label url; do
+      say "${c_dim}  Tau Video $label indiriliyor${c_off}"
+      download_tau "$h" "$label" "$url" "$base" && { say "${c_ok}✓ ${base##*/}.mp4 ($label)${c_off}"; return 0; }
+      say "${c_err}  Tau $label başarısız, sıradakine geçiliyor${c_off}"
+    done <<<"$cands"
+  fi
+
+  # 2) Diğer oynatıcılar (site sırasıyla), yt-dlp ile.
+  while IFS=$'\t' read -r pname purl pvid; do
+    [[ $purl == *tau-video.xyz/embed/* ]] && continue
+    say "${c_dim}  $pname deneniyor (yt-dlp)${c_off}"
+    download_other "$pname" "$purl" "$base" && { say "${c_ok}✓ ${base##*/} ($pname)${c_off}"; return 0; }
+    say "${c_err}  $pname başarısız${c_off}"
+  done <<<"$players"
+
+  say "${c_err}✗ S${s}E${e}: hiçbir oynatıcıdan indirilemedi${c_off}"
+  return 1
+}
+
+# --- seçim ekranları -------------------------------------------------------
+
+pick_title() { # [başlangıç-sorgusu]
+  local sel
+  sel=$(FZF_DEFAULT_COMMAND="$SELF __search $(printf '%q' "${1:-}")" \
+    fzf --ansi --disabled --query "${1:-}" --prompt 'Anime ara › ' \
+      --header 'yazmaya başla · Enter seç · Esc çık' \
+      --delimiter $'\t' --with-nth 2 --height 60% --layout reverse --border \
+      --bind "change:reload(sleep 0.25; $SELF __search {q} || true)") || exit 0
+  cut -f1 <<<"$sel"
+}
+
+pick_season() { # <id>
+  local json n
+  # 1. sezon sayfası sezon listesini de içerir; 1. sezon seçilirse tekrar istek atılmaz.
+  json=$(fetch_season "$1" 1)
+  n=$(jq '.seasons | length' <<<"$json")
+  [[ $n -gt 0 ]] || die "bu başlıkta sezon yok (film olabilir; şimdilik desteklenmiyor)"
+  if [[ $n -eq 1 ]]; then jq '.seasons[0].n' <<<"$json"; return; fi
+  jq -r '.name as $t
+    | "all\t\u001b[1mTüm sezonlar\u001b[0m  \u001b[2m(\(.seasons | length) sezon, \([.seasons[].eps] | add) bölüm)\u001b[0m",
+      (.seasons[] | "\(.n)\t\($t) — \(.n). sezon  \u001b[2m(\(.eps) bölüm)\u001b[0m")' <<<"$json" |
+    fzf --ansi --delimiter $'\t' --with-nth 2 --prompt 'Sezon › ' \
+      --height 40% --layout reverse --border | cut -f1 || exit 0
+}
+
+pick_episodes() { # <season-json> <sezon>
+  jq -r --argjson s "$2" '
+    [.videos[] | select(.s == $s and .e != null and .cat != "trailer")]
+    | group_by(.e)[]
+    | "\(.[0].e)\tBölüm \(.[0].e)  \u001b[2m[\(map(.name) | unique | join(", "))]\u001b[0m"' <<<"$1" |
+    sort -n |
+    fzf --ansi -m --delimiter $'\t' --with-nth 2 --prompt 'Bölüm › ' \
+      --header 'TAB işaretle · Ctrl-A hepsi · Enter indir' \
+      --bind 'ctrl-a:select-all' --height 70% --layout reverse --border |
+    cut -f1 || true
+}
+
+OK=0 FAIL=0 NAME=""
+ALL=0
+QUALITY="${ANIMECIX_QUALITY:-best}"
+
+all_episodes() { # <season-json> <sezon>
+  jq -r --argjson s "$2" '[.videos[] | select(.s == $s and .e != null and .cat != "trailer") | .e] | unique | .[]' <<<"$1"
+}
+
+# <id> <sezon> [bölüm | "all"] — bölüm verilmezse (ve -a yoksa) seçim ekranı açılır.
+run_season() {
+  local id=$1 s=$2 json eps
+  say "${c_dim}sezon $s yükleniyor…${c_off}"
+  json=$(fetch_season "$id" "$s")
+  NAME=$(jq -r .name <<<"$json")
+  case "${3:-}" in
+    all) eps=$(all_episodes "$json" "$s") ;;
+    "")  if ((ALL)); then eps=$(all_episodes "$json" "$s"); else eps=$(pick_episodes "$json" "$s"); fi ;;
+    *)   eps=$3 ;;
+  esac
+  [[ -n $eps ]] || { say "${c_dim}sezon $s: indirilecek bölüm yok${c_off}"; return 0; }
+  ((${3:-0} > 0)) 2>/dev/null || say "${c_hl}sezon $s: $(wc -l <<<"$eps") bölüm${c_off}"
+  while read -r e; do
+    if download_episode "$json" "$NAME" "$s" "$e"; then ((++OK)); else ((++FAIL)); fi
+  done <<<"$eps"
+}
+
+run_all_seasons() { # <id>
+  local id=$1 s
+  for s in $(fetch_season "$id" 1 | jq -r '.seasons[].n'); do
+    run_season "$id" "$s" all
+  done
+}
+
+# <id> <sezon|all>
+run_choice() {
+  if [[ $2 == all ]]; then run_all_seasons "$1"; else run_season "$1" "$2"; fi
+}
+
+summary() {
+  [[ -n $NAME ]] || return 0
+  say ""
+  say "${c_ok}$OK tamam${c_off}$( ((FAIL)) && printf ', %s%d başarısız%s' "$c_err" "$FAIL" "$c_off") → $OUT/$(safe_name "$NAME")/"
+  ((FAIL == 0))
+}
+
+# --- giriş ----------------------------------------------------------------
+
+main() {
+  case "${1:-}" in
+    __search) shift; cmd_search "${1:-}"; return ;;
+    -h|--help) sed -n '2,16p' "$SELF" | grep -v '^set '  | sed 's/^# \{0,1\}//'; return ;;
+  esac
+  local rest=()
+  while (($#)); do
+    case $1 in
+      -a|--all) ALL=1 ;;
+      -q|--quality) QUALITY=${2:-}; shift ;;
+      -q*) QUALITY=${1#-q} ;;
+      *) rest+=("$1") ;;
+    esac
+    shift
+  done
+  QUALITY=${QUALITY%p}
+  [[ $QUALITY == best || $QUALITY =~ ^[0-9]+$ ]] || die "geçersiz kalite: '$QUALITY' (ör. 480, 720, best)"
+  set -- "${rest[@]}"
+
+  local arg="${*:-}" id s
+  if [[ $arg =~ animecix\.[a-z]+/titles/([0-9]+)(/[^/]+)?(/season/([0-9]+))?(/episode/([0-9]+))? ]]; then
+    id=${BASH_REMATCH[1]}
+    s=${BASH_REMATCH[4]:-}
+    if [[ -n ${BASH_REMATCH[6]:-} ]]; then
+      run_season "$id" "$s" "${BASH_REMATCH[6]}"
+    else
+      [[ -n $s ]] || s=$(pick_season "$id")
+      [[ -n $s ]] || exit 0
+      run_choice "$id" "$s"
+    fi
+    summary
+    return
+  fi
+
+  id=$(pick_title "$arg")
+  [[ -n $id ]] || exit 0
+  s=$(pick_season "$id")
+  [[ -n $s ]] || exit 0
+  run_choice "$id" "$s"
+  summary
+}
+
+main "$@"

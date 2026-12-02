@@ -104,3 +104,18 @@ end
 -- Türkçe klavyede Super+Ü: Omarchy kısayol listesi.
 -- Super+K kişisel yukarı odaklan kısayolu olarak kalır.
 o.bind("SUPER + udiaeresis", "Keybindings", "omarchy-menu-keybindings")
+
+
+-- Bar asla gizlenmesin: "Toggle top bar" kısayolu kapatıldı
+hl.unbind("SUPER + SHIFT + SPACE")
+
+-- Marketplace eklentileri
+o.bind("SUPER + SHIFT + L", "Lock screen explorer", "omarchy-shell lock explore")
+
+o.bind("SUPER + E", "Bird's Eye", "omarchy-shell birdseye toggle")
+hl.unbind("SUPER + CTRL + V")
+o.bind("SUPER + CTRL + V", "Clipboard Plus", "omarchy-shell shell toggle io.github.idr4n.clipboard-plus")
+o.bind("SUPER + CTRL + SHIFT + V", "Clipboard (stock)", "omarchy-shell shell toggle omarchy.clipboard")
+
+-- SUPER+Q (was: Close window) disabled; SUPER+W still closes.
+hl.unbind("SUPER + Q")

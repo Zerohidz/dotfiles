@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# ~/.claude config'ini cloud session repo'suna (Zerohidz/claude-config) gönderir
+exec ~/dev/claude-config/sync.sh "$@"

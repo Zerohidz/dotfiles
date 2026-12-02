@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+# claude-nudge — bir Claude Code tmux pane'ine, usage limit sıfırlandıktan ve
+# pane boşta kaldıktan sonra "devam" gibi bir mesaj gönderir.
+#
+# Kullanım:
+#   claude-nudge                 # varsayılan: 2:1.1 pane'ine "devam" gönder
+#   claude-nudge --dry-run       # hiçbir şey göndermeden durumu raporla
+#   MESSAGE="devam et" TARGET=2:1.1 claude-nudge
+#
+# Ortam değişkenleri:
+#   TARGET       tmux hedefi              (varsayılan 2:1.1)
+#   MESSAGE      gönderilecek metin       (varsayılan devam)
+#   TIMEOUT_MIN  en fazla kaç dk beklensin (varsayılan 60)
+#   NOT_BEFORE   bu saatten önce gönderme, örn. 01:25 (varsayılan: yok)
+#   INTERVAL     denemeler arası saniye    (varsayılan 30)
+#   LOG          log dosyası
+#   NOTIFY       1 = masaüstü bildirimi    (varsayılan 1)
+set -uo pipefail
+
+TARGET="${TARGET:-2:1.1}"
+MESSAGE="${MESSAGE:-devam}"
+TIMEOUT_MIN="${TIMEOUT_MIN:-60}"
+INTERVAL="${INTERVAL:-30}"
+NOT_BEFORE="${NOT_BEFORE:-}"
+MAX_SENDS="${MAX_SENDS:-2}"
+LOG="${LOG:-$HOME/.local/state/claude-nudge/nudge.log}"
+NOTIFY="${NOTIFY:-1}"
+DRY_RUN=0
+
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) DRY_RUN=1 ;;
+    -h|--help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "bilinmeyen argüman: $arg" >&2; exit 2 ;;
+  esac
+done
+
+mkdir -p "${LOG%/*}"
+log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >>"$LOG"; }
+notify() {
+  [ "$NOTIFY" = 1 ] || return 0
+  notify-send -a "claude-nudge" -u "${2:-normal}" "claude-nudge" "$1" >/dev/null 2>&1 || true
+}
+
+# --- pane durumu -------------------------------------------------------------
+# Girdinin sonundaki boş satırları at, sonra son N satırı döndür.
+# (pane'in altı çoğu zaman boştur; düz `tail` yanlış yere bakar.)
+last_lines() {
+  local n="$1"
+  awk 'NF { last = NR } { line[NR] = $0 }
+       END { for (i = 1; i <= last; i++) print line[i] }' | tail -n "$n"
+}
+
+# Ekranın ALT bölgesine bakar; scrollback'te kalan eski "limit" satırları
+# yanlış pozitif üretmesin diye sadece görünen ekranın son satırları okunur.
+# pane_pid'in kendisi ya da herhangi bir alt süreci claude mu?
+_is_claude() {
+  local info
+  info=$(ps -o comm=,args= -p "$1" 2>/dev/null) || return 1
+  case "$info" in
+    *claude*) return 0 ;;
+  esac
+  return 1
+}
+
+has_claude() {
+  local pid="$1" child
+  _is_claude "$pid" && return 0
+  for child in $(pgrep -P "$pid" 2>/dev/null); do
+    has_claude "$child" && return 0
+  done
+  return 1
+}
+
+pane_state() {
+  local txt bottom pid
+
+  tmux list-panes -t "$TARGET" >/dev/null 2>&1 || { echo gone; return; }
+
+  # claude hâlâ orada mı? (kullanıcı çıkmış / crash olmuşsa kabuğa yazmayalım)
+  pid=$(tmux display-message -p -t "$TARGET" '#{pane_pid}' 2>/dev/null || true)
+  [ -n "$pid" ] || { echo gone; return; }
+  if ! has_claude "$pid"; then
+    echo "no-claude:$(ps -o comm= -p "$pid" 2>/dev/null || echo '?')"
+    return
+  fi
+
+  txt=$(tmux capture-pane -p -t "$TARGET" 2>/dev/null) || { echo gone; return; }
+  bottom=$(printf '%s\n' "$txt" | last_lines 14)
+
+  # 1) çalışıyorsa dokunma
+  printf '%s\n' "$bottom" | grep -qiE 'esc to interrupt' && { echo busy; return; }
+
+  # 2) limit hâlâ kalkmamışsa bekle
+  printf '%s\n' "$bottom" | grep -qiE 'usage limit reached|limit resets' && { echo limit; return; }
+
+  echo idle
+}
+
+# --- gönder ------------------------------------------------------------------
+send_message() {
+  if [ "$DRY_RUN" = 1 ]; then
+    log "DRY-RUN: '$MESSAGE' gönderilecekti -> $TARGET"
+    return 0
+  fi
+
+  tmux send-keys -t "$TARGET" -l "$MESSAGE" || return 1
+  sleep 0.3
+  tmux send-keys -t "$TARGET" Enter || return 1
+  sleep 4
+
+  # Doğrulama: mesaj ekranda göründü mü, ya da iş başladı mı?
+  # Geniş bir bölgeye bakılır: yanlış negatif -> mükerrer gönderim demek,
+  # yanlış pozitif ise zararsız (sadece dururuz).
+  local after
+  after=$(tmux capture-pane -p -S -60 -t "$TARGET" 2>/dev/null)
+  if printf '%s\n' "$after" | grep -qF -- "$MESSAGE" \
+     || printf '%s\n' "$after" | grep -qiE 'esc to interrupt'; then
+    return 0
+  fi
+  return 1
+}
+
+# --- NOT_BEFORE kapısı -------------------------------------------------------
+log "başladı: target=$TARGET mesaj='$MESSAGE' timeout=${TIMEOUT_MIN}dk not_before=${NOT_BEFORE:-yok} dry_run=$DRY_RUN"
+
+if [ -n "$NOT_BEFORE" ]; then
+  gate=$(date -d "today $NOT_BEFORE" +%s 2>/dev/null) || {
+    log "hata: geçersiz NOT_BEFORE='$NOT_BEFORE'"; exit 2; }
+  if [ "$gate" -le "$(date +%s)" ]; then
+    gate=$(date -d "tomorrow $NOT_BEFORE" +%s)
+    log "not: $NOT_BEFORE bugün geçmiş, yarına ayarlandı"
+  fi
+  log "bekleme: $(date -d "@$gate" '+%F %T') saatine kadar"
+  while [ "$(date +%s)" -lt "$gate" ]; do
+    left=$(( gate - $(date +%s) ))
+    [ "$left" -gt 60 ] && left=60
+    [ "$left" -gt 0 ] && sleep "$left"
+  done
+  log "kapı açıldı, izlemeye başlıyorum"
+fi
+
+# --- ana döngü ---------------------------------------------------------------
+deadline=$(( $(date +%s) + TIMEOUT_MIN * 60 ))
+attempt=0
+sends=0
+last_state=""
+
+while :; do
+  attempt=$((attempt + 1))
+  state=$(pane_state)
+
+  if [ "$state" != "$last_state" ]; then
+    log "durum: $state"
+    last_state="$state"
+  fi
+
+  case "$state" in
+    gone|no-claude:*)
+      log "iptal: pane yok ya da claude çalışmıyor ($state)"
+      notify "Pane $TARGET kullanılamıyor ($state) — nudge gönderilmedi" critical
+      exit 3
+      ;;
+    idle)
+      if send_message; then
+        log "gönderildi: '$MESSAGE' -> $TARGET (deneme $attempt)"
+        notify "'$MESSAGE' gönderildi -> $TARGET" normal
+        exit 0
+      fi
+      sends=$((sends + 1))
+      if [ "$sends" -ge "$MAX_SENDS" ]; then
+        log "vazgeçildi: $MAX_SENDS gönderim denemesi doğrulanamadı (mükerrer mesaj riski)"
+        notify "'$MESSAGE' gönderildi ama doğrulanamadı — pane'i kontrol et" critical
+        exit 5
+      fi
+      log "gönderim doğrulanamadı, tekrar denenecek"
+      ;;
+    limit|busy)
+      : # bekle
+      ;;
+  esac
+
+  if [ "$(date +%s)" -ge "$deadline" ]; then
+    log "zaman aşımı: $TIMEOUT_MIN dk boyunca uygun durum yakalanamadı (son durum: $state)"
+    notify "Zaman aşımı — '$MESSAGE' gönderilemedi (durum: $state)" critical
+    exit 4
+  fi
+
+  sleep "$INTERVAL"
+done

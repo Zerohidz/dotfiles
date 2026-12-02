@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+psql "host=localhost port=5432 dbname=postgres user=postgres" -c 'DROP DATABASE IF EXISTS "transformer-maintenance-postgres";'

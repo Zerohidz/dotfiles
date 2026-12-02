@@ -1,0 +1,10 @@
+# Omarchy shell eklentileri: omarchy plugin add <url>. Hangilerinin açık olduğu shell.json'da.
+https://github.com/harel/omarchy-birdseye.git
+https://github.com/idr4n/omarchy-clipboard-plus.git
+https://github.com/mtolhuys/omarchy-theme-manager.git
+https://github.com/qempexe/omarchy-plume.git
+https://github.com/RandaZraik/omarchy-xray.git
+https://github.com/rmc507/omaread.git
+https://github.com/SirJul1337/omarchy-lock-explorer.git
+https://github.com/SmoothPixels/cursor-accent.git
+https://github.com/yesheytenzin/live-wallpaper.git

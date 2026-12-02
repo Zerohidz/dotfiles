@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec psql "host=localhost port=5432 user=postgres dbname=transformer-maintenance-postgres" "$@"

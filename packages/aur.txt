@@ -1,0 +1,23 @@
+# AUR paketleri (yay). -debug paketleri hariç.
+ani-cli
+aspnet-runtime-9.0
+chatgpt-desktop
+claude-history
+cloudflare-warp-bin
+dotnet-runtime-9.0
+dotnet-sdk-9.0
+go-solar-system-bin
+horizon-launcher-bin
+jdownloader2
+neovide-nightly-bin
+neovim-nightly-bin
+nyaa-bin
+objconv
+opera-gx
+pandoc-bin
+ripdrag
+rtk
+via
+warpd
+windscribe
+kanata-bin

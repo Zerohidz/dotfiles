@@ -1,0 +1,25 @@
+# Bu makinenin donanımına/kurulumuna özel paketler (ASUS ROG, NVIDIA, bootloader...).
+# install.sh bunları KURMAZ; yeni makinede gerekenleri elle seç.
+amd-ucode
+base
+btrfs-progs
+efibootmgr
+lib32-nvidia-utils
+lib32-vulkan-radeon
+libpulse
+limine
+limine-mkinitcpio-hook
+limine-snapper-sync
+linux
+linux-firmware
+linux-headers
+mkinitcpio
+nvidia-open-dkms
+omarchy-keyring
+pipewire
+pipewire-alsa
+pipewire-pulse
+rog-control-center
+sddm
+snapper
+sudo

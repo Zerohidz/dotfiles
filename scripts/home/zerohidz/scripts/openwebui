@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+compose="$HOME/.local/share/bonsai/compose.yaml"
+case "${1:-open}" in
+  start|open)
+    docker compose -f "$compose" up -d --pull never
+    if [[ "${1:-open}" == open ]]; then
+      for ((attempt=0; attempt<60; attempt++)); do
+        if curl -fsS --max-time 2 http://127.0.0.1:3000/health >/dev/null 2>&1; then
+          exec xdg-open http://localhost:3000
+        fi
+        sleep 2
+      done
+      echo 'Open WebUI henüz hazır değil. Tanı: openwebui logs' >&2
+      exit 1
+    fi
+    ;;
+  stop) docker compose -f "$compose" stop ;;
+  status) docker compose -f "$compose" ps -a ;;
+  logs) docker logs --tail 100 bonsai-open-webui ;;
+  *) echo 'Kullanım: openwebui [open|start|stop|status|logs]' >&2; exit 2 ;;
+esac
