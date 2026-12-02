@@ -38,11 +38,12 @@ powershell -ExecutionPolicy Bypass -File $HOME\.dotfiles\install.ps1 -DryRun
 powershell -ExecutionPolicy Bypass -File $HOME\.dotfiles\install.ps1
 ```
 
-- Paketler için kurulumda sorar (ya da `-Setup temel|full`): **temel** = `packages/winget.txt` (git, nvim, ripgrep, fd, fzf, yazi, zoxide, eza); **full** = temel + `packages/winget-full.txt` (zig: treesitter derleyicisi, node: bazı LSP'ler, lazygit). `-DryRun`'da ve etkileşimsiz çalışmada temel.
-- yazi ayarları `%APPDATA%\yazi\config`'e symlink'lenir. Symlink için Geliştirici Modu açık olmalı (Ayarlar → Sistem → Geliştiriciler için) ya da yönetici PowerShell; yoksa kopyalanır.
+- Paketler için kurulumda sorar (ya da `-Setup temel|full`): **temel** = `packages/winget.txt` (git, nvim, neovide, ripgrep, fd, fzf, yazi, zoxide, eza); **full** = temel + `packages/winget-full.txt` (zig: treesitter derleyicisi, node: bazı LSP'ler, lazygit). `-DryRun`'da ve etkileşimsiz çalışmada temel.
+- Font: CaskaydiaMono Nerd Font (nvim/Neovide config'inin istediği), nerd-fonts sürümünden yalnız bu kullanıcıya kurulur, yönetici gerekmez.
+- yazi ayarları `%APPDATA%\yazi\config`'e, Neovide ayarı `%APPDATA%\neovide\config.toml`'a symlink'lenir. Symlink için Geliştirici Modu açık olmalı (Ayarlar → Sistem → Geliştiriciler için) ya da yönetici PowerShell; yoksa kopyalanır.
 - nvim → `%LOCALAPPDATA%\nvim` (klon).
 - kanata → `~\dev\kanata-setup` klonu, Task Scheduler görevi, config doğrudan repodaki `config.kbd`'den okunur. Klavye düzenini güncellemek: `git -C ~\dev\kanata-setup pull`, sonra `Start-ScheduledTask kanata` (ya da oturumu kapatıp aç).
-- Tek adım: `install.ps1 -Only nvim,kanata`.
+- Tek adım: `install.ps1 -Only nvim,kanata` (adımlar: packages, font, links, nvim, kanata).
 
 ## nvim
 
@@ -76,7 +77,8 @@ Omarchy ve bazı programlar ayar dosyasını yeni dosya yazıp taşıyarak kayde
 | kitty | ikisi | ortak `kitty.conf`, sona `macos.conf` / `linux.conf` ekleniyor |
 | tmux, yazi, chawan | ikisi | |
 | hypr | Linux | `hyprland.lua`, `bindings.lua`, `input.lua`, `looknfeel.lua`, `autostart.lua` (`monitors.lua` yok; `bindings.conf` eski, stow'lanmaz) |
-| omarchy | Linux | bar/shell (`shell.json`: açık eklentiler, bar düzeni), idle, kendi temaların (hackerspace, haikyuu, konya-hackerspace) |
+| omarchy | Linux | bar/shell (`shell.json`: açık eklentiler, bar düzeni), idle/kilit süreleri (`sandman.json`, `shell.json` idle), bar görünüm toggle'ları (`~/.local/state/omarchy/toggles`), varsayılan terminal (`xdg-terminals.list`), kendi temaların (hackerspace, haikyuu, konya-hackerspace) |
+| neovide | ikisi | `config.toml` (Windows'ta install.ps1 bağlar) |
 | autoupdate | Linux | haftalık `omarchy update` hatırlatıcısı (systemd user timer) |
 | bin | Linux | `~/.local/bin` kişisel betikleri (claude-pro, animecix, ...) |
 | scripts | Linux | `~/Scripts`, `~/scripts` (API anahtarı taşıyan `deepseek` ve `glm` repoda değil) |

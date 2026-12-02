@@ -54,7 +54,7 @@ if ((!PKGS && !EXTRAS && !SYSTEM && !CHECK && !ADOPT && ${#SELECTED[@]} == 0)); 
 fi
 
 # Paketler: <paket>/home/zerohidz/<$HOME'a göre yol>. "zerohidz" kullanıcı adı değil, staging kökü.
-COMMON=(shell kitty tmux yazi chawan)
+COMMON=(shell kitty tmux yazi chawan neovide)
 LINUX_ONLY=(hypr autoupdate omarchy bin scripts)
 SYSTEM_PACKAGES=(iwd) # <paket>/etc/..., hedef /
 
@@ -68,7 +68,7 @@ declare -A IGNORE=([hypr]='bindings\.conf')
 # shell: ~/.config/fish katlanırsa fish_variables ve conf.d repoya yazılır; dosya dosya bağla.
 # Diğer paketlerde de hedef klasör programın kendi dosyalarını tutuyor; klasör symlink'lenirse
 # onlar da repoya yazılır. Yeni makinede klasör henüz yoksa stow onu katlardı.
-declare -A NO_FOLDING=([shell]=1 [hypr]=1 [autoupdate]=1 [omarchy]=1 [bin]=1 [scripts]=1)
+declare -A NO_FOLDING=([shell]=1 [neovide]=1 [hypr]=1 [autoupdate]=1 [omarchy]=1 [bin]=1 [scripts]=1)
 
 if ((${#SELECTED[@]})); then
   PACKAGES=("${SELECTED[@]}")

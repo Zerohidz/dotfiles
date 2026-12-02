@@ -1,0 +1,3 @@
+# Nightly: başlangıçta geçici ext_messages/ext_cmdline UI'ı noice'u "GUI ext_messages kullanıyor"
+# diye kapatıyor. https://github.com/neovide/neovide/issues/3564
+startup-message-capture = false
