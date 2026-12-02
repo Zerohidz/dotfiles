@@ -7,7 +7,7 @@
 # Paket listeleri şöyle çıkar:
 #   pacman.txt  = elle kurulan (pacman -Qqen: senin "kur" dediğin, bağımlılık değil) resmi depo paketleri
 #   aur.txt     = elle kurulan yabancı paketler (pacman -Qqem: hiçbir depoda olmayan → AUR)
-#   İkisinden de düşülenler: Omarchy'nin kendi listesi (/usr/share/omarchy/install/*.packages,
+#   İkisinden de düşülenler: omarchy-* paketleri (kanal seçimiyle gelir), Omarchy'nin kendi listesi (/usr/share/omarchy/install/*.packages,
 #   yeni makinede Omarchy kurulumu getiriyor) ve hardware.txt'tekiler (bu makineye özel, elle tutulur).
 #   Bir paketi kaldırırsan sonraki çalıştırmada listeden de düşer.
 set -euo pipefail
@@ -25,6 +25,9 @@ trap 'rm -rf "$tmp"' EXIT
 { cat /usr/share/omarchy/install/*.packages 2>/dev/null
   cat "$P/hardware.txt"
 } | sed 's/#.*//' | tr -s ' \t' '\n' | grep -v '^$' | sort -u > "$tmp/skip"
+# Omarchy'nin kendi paketleri (omarchy, omarchy-dev, omarchy-keyring, ...) Omarchy kurulumundan ve
+# kanal seçiminden (install.sh --channel) gelir; listeye girerlerse kanalı ezerler.
+not_omarchy() { grep -v '^omarchy\(-\|$\)' || true; }
 
 # Başlık yorumlarını koru, gövdeyi yenile.
 # "# sabit" ile biten satırlar bu makinede kurulu olmasa da listede kalır (ör. kanata-bin:
@@ -37,10 +40,13 @@ write_list() { # dosya, kaynak
   } > "$tmp/out"
   mv "$tmp/out" "$1"
 }
-pacman -Qqen > "$tmp/native"
-pacman -Qqem | grep -v -- '-debug$' > "$tmp/foreign" || true
+pacman -Qqen | not_omarchy > "$tmp/native"
+pacman -Qqem | grep -v -- '-debug$' | not_omarchy > "$tmp/foreign" || true
 write_list "$P/pacman.txt" "$tmp/native"
 write_list "$P/aur.txt" "$tmp/foreign"
+
+# Bu makinenin Omarchy kanalı: install.sh yeni makinede sorarken öneri olarak gösterir.
+command -v omarchy-channel-current >/dev/null && omarchy-channel-current > "$P/omarchy-channel"
 
 # Omarchy eklentileri ve indirilen temalar: git remote'larından.
 remotes() { # klasör

@@ -15,7 +15,6 @@ linux-firmware
 linux-headers
 mkinitcpio
 nvidia-open-dkms
-omarchy-keyring
 pipewire
 pipewire-alsa
 pipewire-pulse
@@ -23,7 +22,3 @@ rog-control-center
 sddm
 snapper
 sudo
-# Omarchy kanalı: bu makine edge kanalında (omarchy-dev, omarchy-settings-dev). Pakete göre değil
-# `omarchy-channel-set <stable|edge>` ile seçilir; listeyle kurulursa kararlı omarchy paketini söker.
-omarchy-dev
-omarchy-settings-dev

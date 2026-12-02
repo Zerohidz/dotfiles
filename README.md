@@ -12,11 +12,12 @@ git clone git@github.com:Zerohidz/dotfiles ~/.dotfiles
 
 Linux'ta argümansız `install.sh` sırasıyla şunları yapar (tek adım için `--packages`, `--extras`, `--system`; yalnız stow için paket adı, ör. `./install.sh hypr`):
 
-1. `--packages`: `packages/pacman.txt` (pacman) ve `packages/aur.txt` (yay, tek tek) kurar. Omarchy'nin kendi paketleri listede yok, Omarchy kurulumu getiriyor. `packages/hardware.txt` (bu makinenin ASUS/NVIDIA/bootloader paketleri) kurulmaz, bakıp elle seç.
-2. Ayar paketlerini `$HOME`'a stow'lar. Çakışan dosyalar `~/.dotfiles-backup/<zaman>/` altına taşınır, silinmez.
-3. `--extras`: `~/.config/nvim` ([nvim](https://github.com/Zerohidz/nvim)) ve `~/dev/kanata-setup` repolarını klonlar, `packages/omarchy-plugins.txt` eklentilerini ve `packages/omarchy-themes.txt` temalarını kurar. Temalar uygulanmaz, Omarchy menüsünden seçilir.
-4. `--system` (sudo): `/etc/iwd` ve kanata system servisi (`kanata-setup/linux/install.sh`, `~/.config/kanata/kanata.kbd` → `kanata-setup/config.kbd`).
-5. fish'i login shell yapar.
+1. Omarchy kanalını sorar (stable / rc / edge; `--channel=edge` ile önceden verilebilir, `packages/omarchy-channel` eski makinenin kanalı). Farklıysa paketlerden önce `omarchy-channel-set` çalışır, böylece her şey bir kez doğru kanaldan iner. `omarchy-*` paketleri hiçbir listede yok, kanal belirler.
+2. `--packages`: `packages/pacman.txt` (pacman) ve `packages/aur.txt` (yay, tek tek) kurar. Omarchy'nin kendi paketleri listede yok, Omarchy kurulumu getiriyor. `packages/hardware.txt` (bu makinenin ASUS/NVIDIA/bootloader paketleri) kurulmaz, bakıp elle seç.
+3. Ayar paketlerini `$HOME`'a stow'lar. Çakışan dosyalar `~/.dotfiles-backup/<zaman>/` altına taşınır, silinmez.
+4. `--extras`: `~/.config/nvim` ([nvim](https://github.com/Zerohidz/nvim)) ve `~/dev/kanata-setup` repolarını klonlar, `packages/omarchy-plugins.txt` eklentilerini ve `packages/omarchy-themes.txt` temalarını kurar. Temalar uygulanmaz, Omarchy menüsünden seçilir.
+5. `--system` (sudo): `/etc/iwd` ve kanata system servisi (`kanata-setup/linux/install.sh`, `~/.config/kanata/kanata.kbd` → `kanata-setup/config.kbd`).
+6. fish'i login shell yapar.
 
 Kurulumdan sonra: `monitors.lua` makineye özel olduğu için repoda değil, `~/.config/hypr/monitors.lua`'yı yeni ekrana göre ayarla.
 

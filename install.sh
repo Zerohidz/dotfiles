@@ -8,6 +8,7 @@
 #   ./install.sh --packages   # yalnız bu adım (+ ayarların stow'u); birden fazla verilebilir:
 #   ./install.sh --extras     #   nvim + kanata-setup repoları, Omarchy eklenti/temaları
 #   ./install.sh --system     #   /etc paketleri (iwd) + kanata system servisi, sudo ile
+#   ./install.sh --channel=edge # Omarchy kanalı (stable|rc|edge); verilmezse sorar
 #   ./install.sh --check      # symlink'i kopmuş (programın yeniden yazdığı) dosyaları listele
 #   ./install.sh --adopt hypr # kopan canlı dosyaları pakete geri al, yeniden symlink'le
 #
@@ -21,6 +22,7 @@ PKGS=0
 EXTRAS=0
 CHECK=0
 ADOPT=0
+CHANNEL=
 SELECTED=()
 for arg in "$@"; do
   case $arg in
@@ -31,6 +33,7 @@ for arg in "$@"; do
     --all) SYSTEM=1 PKGS=1 EXTRAS=1 ;; # eski ad; artık varsayılan
     --check) CHECK=1 ;;
     --adopt) ADOPT=1 ;;
+    --channel=*) CHANNEL=${arg#--channel=} ;;
     -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     -*) echo "Bilinmeyen seçenek: $arg" >&2; exit 2 ;;
     *) SELECTED+=("$arg") ;;
@@ -204,6 +207,31 @@ check_package() {
   return 0
 }
 
+# --- Omarchy kanalı ---------------------------------------------------------------
+# Kanal pacman deposunu ve omarchy / omarchy-dev paketini belirler. Paketler kurulmadan önce
+# seçilir ki her şey bir kez, doğru kanaldan insin. (dev kanalı ~/omarchy checkout'u ister, burada yok.)
+choose_channel() {
+  [[ $OS == linux ]] && command -v omarchy-channel-current >/dev/null || return 0
+  local current saved=""
+  current=$(omarchy-channel-current)
+  [[ -r $DOTFILES/packages/omarchy-channel ]] && saved=$(<"$DOTFILES/packages/omarchy-channel")
+  if [[ -z $CHANNEL ]]; then
+    if ((DRY)) || [[ ! -t 0 ]]; then
+      echo "Omarchy kanalı: $current (değişmiyor; seçmek için --channel=stable|rc|edge)"
+      return 0
+    fi
+    read -rp "Omarchy kanalı [stable/rc/edge] (şu an: $current${saved:+, eski makinede: $saved}; Enter = değiştirme): " CHANNEL
+    [[ -z $CHANNEL ]] && return 0
+  fi
+  case $CHANNEL in
+    stable|rc|edge) ;;
+    *) echo "Bilinmeyen kanal: $CHANNEL (stable|rc|edge)" >&2; exit 2 ;;
+  esac
+  [[ $CHANNEL == "$current" ]] && { echo "Omarchy kanalı zaten $current."; return 0; }
+  echo "→ Omarchy kanalı: $current → $CHANNEL"
+  run omarchy-channel-set "$CHANNEL"
+}
+
 # --- Paketler (Linux) ------------------------------------------------------------
 read_list() { sed -e 's/#.*//' -e 's/[[:space:]]//g' "$1" | grep -v '^$'; }
 
@@ -291,7 +319,7 @@ if ((CHECK)); then
   exit 0
 fi
 
-((PKGS)) && install_packages
+((PKGS)) && { choose_channel; install_packages; }
 ((${#SELECTED[@]} || ADOPT)) || install_tools
 for package in "${PACKAGES[@]}"; do
   stow_package "$package"
