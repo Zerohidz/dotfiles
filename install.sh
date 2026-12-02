@@ -8,7 +8,7 @@
 #   ./install.sh --packages   # yalnız bu adım (+ ayarların stow'u); birden fazla verilebilir:
 #   ./install.sh --extras     #   nvim + kanata-setup repoları, Omarchy eklenti/temaları
 #   ./install.sh --system     #   /etc paketleri (iwd) + kanata system servisi, sudo ile
-#   ./install.sh --yes        # paket kurulumunda hiçbir şey sorma (pacman/yay onayları, yay menüleri)
+#   ./install.sh --ask        # paket kurulumunda pacman/yay sorularını göster (varsayılan: hiçbir şey sormaz)
 #   ./install.sh --channel=edge # Omarchy kanalı (stable|rc|edge); verilmezse sorar
 #   ./install.sh --check      # symlink'i kopmuş (programın yeniden yazdığı) dosyaları listele
 #   ./install.sh --adopt hypr # kopan canlı dosyaları pakete geri al, yeniden symlink'le
@@ -24,7 +24,7 @@ EXTRAS=0
 CHECK=0
 ADOPT=0
 CHANNEL=
-YES=0
+YES=1
 SELECTED=()
 for arg in "$@"; do
   case $arg in
@@ -36,7 +36,8 @@ for arg in "$@"; do
     --check) CHECK=1 ;;
     --adopt) ADOPT=1 ;;
     --channel=*) CHANNEL=${arg#--channel=} ;;
-    -y|--yes) YES=1 ;;
+    -y|--yes) YES=1 ;; # eski ad; artık varsayılan
+    --ask) YES=0 ;;
     -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     -*) echo "Bilinmeyen seçenek: $arg" >&2; exit 2 ;;
     *) SELECTED+=("$arg") ;;
@@ -223,6 +224,8 @@ check_package() {
 choose_channel() {
   [[ $OS == linux ]] && command -v omarchy-channel-current >/dev/null || return 0
   local current saved=""
+  # SSH gibi login olmayan shell'de OMARCHY_PATH yok; omarchy betikleri set -u ile çöker.
+  export OMARCHY_PATH=${OMARCHY_PATH:-/usr/share/omarchy}
   current=$(omarchy-channel-current)
   [[ -r $DOTFILES/packages/omarchy-channel ]] && saved=$(<"$DOTFILES/packages/omarchy-channel")
   if [[ -z $CHANNEL ]]; then
@@ -270,7 +273,8 @@ install_packages() {
   # --ask 4 çakışan paketin kaldırılmasını kabul eder (ör. vi → ex-vi-compat).
   local pacman_yes=() yay_yes=()
   ((YES)) && pacman_yes=(--noconfirm --ask 4)
-  ((YES)) && yay_yes=(--noconfirm --answerclean None --answerdiff None --answeredit None --removemake)
+  # Menüler kapatılır (yalnız cevaplanırsa yay soruyu yine ekrana basar).
+  ((YES)) && yay_yes=(--noconfirm --cleanmenu=false --diffmenu=false --editmenu=false --removemake)
   ((${#repo[@]})) && run sudo pacman -S --needed "${pacman_yes[@]}" "${repo[@]}"
   mapfile -t aur < <(read_list "$DOTFILES/packages/aur.txt")
   if ((${#aur[@]})); then
