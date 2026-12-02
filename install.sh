@@ -8,6 +8,7 @@
 #   ./install.sh --packages   # yalnız bu adım (+ ayarların stow'u); birden fazla verilebilir:
 #   ./install.sh --extras     #   nvim + kanata-setup repoları, Omarchy eklenti/temaları
 #   ./install.sh --system     #   /etc paketleri (iwd) + kanata system servisi, sudo ile
+#   ./install.sh --yes        # paket kurulumunda hiçbir şey sorma (pacman/yay onayları, yay menüleri)
 #   ./install.sh --channel=edge # Omarchy kanalı (stable|rc|edge); verilmezse sorar
 #   ./install.sh --check      # symlink'i kopmuş (programın yeniden yazdığı) dosyaları listele
 #   ./install.sh --adopt hypr # kopan canlı dosyaları pakete geri al, yeniden symlink'le
@@ -23,6 +24,7 @@ EXTRAS=0
 CHECK=0
 ADOPT=0
 CHANNEL=
+YES=0
 SELECTED=()
 for arg in "$@"; do
   case $arg in
@@ -34,6 +36,7 @@ for arg in "$@"; do
     --check) CHECK=1 ;;
     --adopt) ADOPT=1 ;;
     --channel=*) CHANNEL=${arg#--channel=} ;;
+    -y|--yes) YES=1 ;;
     -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     -*) echo "Bilinmeyen seçenek: $arg" >&2; exit 2 ;;
     *) SELECTED+=("$arg") ;;
@@ -223,7 +226,7 @@ choose_channel() {
   current=$(omarchy-channel-current)
   [[ -r $DOTFILES/packages/omarchy-channel ]] && saved=$(<"$DOTFILES/packages/omarchy-channel")
   if [[ -z $CHANNEL ]]; then
-    if ((DRY)) || [[ ! -t 0 ]]; then
+    if ((DRY || YES)) || [[ ! -t 0 ]]; then
       echo "Omarchy kanalı: $current (değişmiyor; seçmek için --channel=stable|rc|edge)"
       return 0
     fi
@@ -263,14 +266,19 @@ install_packages() {
     if grep -qx -- "$p" <<<"$available"; then repo+=("$p"); else missing+=("$p"); fi
   done < <(read_list "$DOTFILES/packages/pacman.txt")
   ((${#missing[@]})) && echo "Depoda bulunamadı, atlandı: ${missing[*]}" >&2
-  ((${#repo[@]})) && run sudo pacman -S --needed "${repo[@]}"
+  # --yes: --noconfirm çakışma sorusunda varsayılan "hayır"ı seçip bütün işlemi iptal eder;
+  # --ask 4 çakışan paketin kaldırılmasını kabul eder (ör. vi → ex-vi-compat).
+  local pacman_yes=() yay_yes=()
+  ((YES)) && pacman_yes=(--noconfirm --ask 4)
+  ((YES)) && yay_yes=(--noconfirm --answerclean None --answerdiff None --answeredit None --removemake)
+  ((${#repo[@]})) && run sudo pacman -S --needed "${pacman_yes[@]}" "${repo[@]}"
   mapfile -t aur < <(read_list "$DOTFILES/packages/aur.txt")
   if ((${#aur[@]})); then
     command -v yay >/dev/null || { echo "yay yok: AUR paketleri atlandı." >&2; return 0; }
     # Her paket ayrı: biri derlenemezse diğerleri yine kurulsun.
     for p in "${aur[@]}"; do
       pacman -Qq "$p" >/dev/null 2>&1 && continue
-      run yay -S --needed "$p" || echo "AUR kurulamadı: $p" >&2
+      run yay -S --needed "${yay_yes[@]}" "$p" || echo "AUR kurulamadı: $p" >&2
     done
   fi
   echo "Donanıma özel paketler kurulmadı, gerekirse bak: packages/hardware.txt"

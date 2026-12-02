@@ -6,8 +6,8 @@
 
 ```sh
 git clone git@github.com:Zerohidz/dotfiles ~/.dotfiles
-~/.dotfiles/install.sh -n   # önce ne yapacağını gör
-~/.dotfiles/install.sh
+~/.dotfiles/install.sh -n      # önce ne yapacağını gör
+~/.dotfiles/install.sh --yes   # paket kurulumunda hiçbir şey sormadan (yoksa pacman/yay her pakette sorar)
 ```
 
 Linux'ta argümansız `install.sh` sırasıyla şunları yapar (tek adım için `--packages`, `--extras`, `--system`; yalnız stow için paket adı, ör. `./install.sh hypr`):
