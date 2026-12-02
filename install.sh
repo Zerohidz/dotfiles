@@ -1,0 +1,377 @@
+#!/usr/bin/env bash
+# Kurulum: dotfiles paketlerini $HOME'a stow'lar, eksik araçları kurar, fish'i login shell yapar.
+# macOS (Homebrew) ve Linux (Arch/Omarchy) için aynı komut:
+#
+#   ./install.sh              # her şey: Linux'ta paketler, ayarlar, repolar, eklentiler, kanata
+#   ./install.sh -n           # yalnız ne yapılacağını göster
+#   ./install.sh shell kitty  # yalnız adı verilen ayar paketlerini stow'la, başka bir şey yapma
+#   ./install.sh --packages   # yalnız bu adım (+ ayarların stow'u); birden fazla verilebilir:
+#   ./install.sh --extras     #   nvim + kanata-setup repoları, Omarchy eklenti/temaları
+#   ./install.sh --system     #   /etc paketleri (iwd) + kanata system servisi, sudo ile
+#   ./install.sh --ask        # paket kurulumunda pacman/yay sorularını göster (varsayılan: hiçbir şey sormaz)
+#   ./install.sh --channel=edge # Omarchy kanalı (stable|rc|edge); verilmezse sorar
+#   ./install.sh --check      # symlink'i kopmuş (programın yeniden yazdığı) dosyaları listele
+#   ./install.sh --adopt hypr # kopan canlı dosyaları pakete geri al, yeniden symlink'le
+#
+# Çakışan gerçek dosyalar silinmez: ~/.dotfiles-backup/<zaman>/ altına taşınır.
+set -euo pipefail
+
+DOTFILES=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+DRY=0
+SYSTEM=0
+PKGS=0
+EXTRAS=0
+CHECK=0
+ADOPT=0
+CHANNEL=
+YES=1
+SELECTED=()
+for arg in "$@"; do
+  case $arg in
+    -n|--dry-run) DRY=1 ;;
+    --system) SYSTEM=1 ;;
+    --packages) PKGS=1 ;;
+    --extras) EXTRAS=1 ;;
+    --all) SYSTEM=1 PKGS=1 EXTRAS=1 ;; # eski ad; artık varsayılan
+    --check) CHECK=1 ;;
+    --adopt) ADOPT=1 ;;
+    --channel=*) CHANNEL=${arg#--channel=} ;;
+    -y|--yes) YES=1 ;; # eski ad; artık varsayılan
+    --ask) YES=0 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    -*) echo "Bilinmeyen seçenek: $arg" >&2; exit 2 ;;
+    *) SELECTED+=("$arg") ;;
+  esac
+done
+
+case $(uname -s) in
+  Darwin) OS=macos ;;
+  Linux) OS=linux ;;
+  *) echo "Desteklenmeyen sistem: $(uname -s)" >&2; exit 1 ;;
+esac
+
+# Hiçbir adım ya da paket seçilmediyse her şeyi yap (yeni makine). Adım seçildiyse yalnız o;
+# paket adı verildiyse yalnız o paketlerin stow'u (araç kurulumu, login shell de yok).
+if ((!PKGS && !EXTRAS && !SYSTEM && !CHECK && !ADOPT && ${#SELECTED[@]} == 0)); then
+  PKGS=1 EXTRAS=1
+  [[ $OS == linux ]] && SYSTEM=1 # macOS'ta /etc paketi ve kanata yok
+fi
+
+# Paketler: <paket>/home/zerohidz/<$HOME'a göre yol>. "zerohidz" kullanıcı adı değil, staging kökü.
+COMMON=(shell kitty tmux yazi chawan neovide)
+LINUX_ONLY=(hypr autoupdate omarchy bin scripts)
+SYSTEM_PACKAGES=(iwd) # <paket>/etc/..., hedef /
+
+# Ayrı repolar: kendi geçmişleri var, dotfiles yalnız klonlar.
+NVIM_REPO=git@github.com:Zerohidz/nvim.git
+KANATA_REPO=git@github.com:Zerohidz/kanata-setup.git
+KANATA_DIR=$HOME/dev/kanata-setup
+
+# hypr: bindings.conf Lua öncesinden kalma, Omarchy artık bindings.lua okuyor.
+declare -A IGNORE=([hypr]='bindings\.conf')
+# shell: ~/.config/fish katlanırsa fish_variables ve conf.d repoya yazılır; dosya dosya bağla.
+# Diğer paketlerde de hedef klasör programın kendi dosyalarını tutuyor; klasör symlink'lenirse
+# onlar da repoya yazılır. Yeni makinede klasör henüz yoksa stow onu katlardı.
+declare -A NO_FOLDING=([shell]=1 [neovide]=1 [hypr]=1 [autoupdate]=1 [omarchy]=1 [bin]=1 [scripts]=1)
+
+if ((${#SELECTED[@]})); then
+  PACKAGES=("${SELECTED[@]}")
+else
+  PACKAGES=("${COMMON[@]}")
+  [[ $OS == linux ]] && PACKAGES+=("${LINUX_ONLY[@]}")
+fi
+
+run() {
+  if ((DRY)); then
+    printf '[dry-run] %q' "$1"; shift; printf ' %q' "$@"; printf '\n'
+  else
+    "$@"
+  fi
+}
+
+# --- Araçlar -----------------------------------------------------------------
+# fish açılışta kişisel ayarları sistemin varsayılan shell'inden okur: macOS'ta ~/.zshrc (zsh),
+# Linux'ta ~/.bashrc (bash). Bkz. shell/README.md.
+install_tools() {
+  local missing=() tool
+  case $OS in
+    macos)
+      command -v brew >/dev/null || { echo "Önce Homebrew kur: https://brew.sh" >&2; exit 1; }
+      for tool in fish nvm jenv zoxide stow eza chawan ddgr; do
+        brew list --formula "$tool" >/dev/null 2>&1 || missing+=("$tool")
+      done
+      ((${#missing[@]})) && run brew install "${missing[@]}"
+      run mkdir -p "$HOME/.nvm"
+      ;;
+    linux)
+      command -v pacman >/dev/null || { echo "pacman yok: fish python zoxide eza stow chawan ddgr paketlerini elle kur." >&2; return; }
+      for tool in fish python zoxide eza stow chawan ddgr; do
+        pacman -Qq "$tool" >/dev/null 2>&1 || missing+=("$tool")
+      done
+      ((${#missing[@]})) && run sudo pacman -S --needed --noconfirm "${missing[@]}"
+      ;;
+  esac
+  # w: Vikipedi özeti (npm paketi). Omarchy'de global npm paketlerini mise tutar.
+  if ! command -v wikit >/dev/null; then
+    if [[ $OS == linux ]] && command -v mise >/dev/null; then
+      # mise az indirilen paketleri reddeder (wikit ~90/hafta); onay vermek kullanıcının kararı.
+      run mise use -g npm:wikit ||
+        echo "wikit kurulmadı: mise düşük indirme sayısı yüzünden reddetti. Paketi inceleyip onaylıyorsan: mise use -g npm:wikit (allow_low_downloads)" >&2
+    elif command -v npm >/dev/null; then
+      run npm install -g wikit
+    else
+      echo "npm yok: w komutu için wikit'i sonra kur (npm install -g wikit)." >&2
+    fi
+  fi
+  return 0
+}
+
+# Linux'ta kişisel ayarların kaynağı ~/.bashrc; ortak komut dosyasını ona bağla.
+# (macOS'ta ~/.zshrc paketin içinde ve dosyayı zaten okuyor.)
+link_bashrc() {
+  local linux='[[ -r "$HOME/.config/shell/linux.sh" ]] && source "$HOME/.config/shell/linux.sh"'
+  local common='[[ -r "$HOME/.config/shell/commands.sh" ]] && source "$HOME/.config/shell/commands.sh"'
+  [[ $OS == linux ]] || return 0
+  # Sıra: linux.sh önce, commands.sh sonra (commands.sh Omarchy'nin ve önceki tanımları ezer).
+  if ! grep -qF '.config/shell/linux.sh' "$HOME/.bashrc" 2>/dev/null; then
+    echo "  ~/.bashrc: Linux'a özel ayarlar ekleniyor"
+    ((DRY)) || printf "\n# Linux'a özel kişisel ayarlar (~/.dotfiles/shell). Fish de bunları buradan alır.\n%s\n" "$linux" >> "$HOME/.bashrc"
+  fi
+  if ! grep -qF '.config/shell/commands.sh' "$HOME/.bashrc" 2>/dev/null; then
+    echo "  ~/.bashrc: ortak komutlar ekleniyor"
+    ((DRY)) || printf '\n# Mac ile ortak kişisel komutlar (~/.dotfiles/shell). Fish de bunları buradan alır.\n%s\n' "$common" >> "$HOME/.bashrc"
+  fi
+}
+
+# --- Stow --------------------------------------------------------------------
+backup_root="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+
+# Paketteki her dosya için hedefte başka bir şey varsa yedeğe taşı (stow çakışmada durur).
+backup_conflicts() {
+  local package=$1 root=$DOTFILES/$1/home/zerohidz rel target pattern=${IGNORE[$1]-}
+  while IFS= read -r -d '' rel; do
+    rel=${rel#./}
+    [[ -n $pattern && $rel =~ ${pattern}$ ]] && continue
+    target=$HOME/$rel
+    [[ -e $target || -L $target ]] || continue
+    [[ $(realpath -m -- "$target") == $(realpath -m -- "$root/$rel") ]] && continue
+    echo "  yedek: ~/$rel"
+    run mkdir -p "$(dirname -- "$backup_root/$rel")"
+    run mv -- "$target" "$backup_root/$rel"
+  done < <(cd "$root" && find . \( -type f -o -type l \) -print0)
+}
+
+# Elle kurulmuş mutlak symlink'ler doğru dosyayı gösterse de stow'un değildir ve çakışma sayılır;
+# kaldırılır, stow aynı dosyaya kendi (göreli) bağını kurar.
+drop_absolute_links() {
+  local package=$1 root=$DOTFILES/$1/home/zerohidz rel target
+  while IFS= read -r -d '' rel; do
+    rel=${rel#./}
+    target=$HOME/$rel
+    [[ -L $target && $(readlink -- "$target") == /* ]] || continue
+    [[ $(realpath -m -- "$target") == $(realpath -m -- "$root/$rel") ]] || continue
+    run rm -- "$target"
+  done < <(cd "$root" && find . \( -type f -o -type l \) -print0)
+}
+
+stow_package() {
+  local package=$1 args=(--dir="$DOTFILES/$package/home" --target="$HOME" --restow)
+  [[ -d $DOTFILES/$package/home/zerohidz ]] || { echo "Paket yok, atlandı: $package" >&2; return; }
+  [[ -n ${IGNORE[$package]-} ]] && args+=(--ignore="${IGNORE[$package]}")
+  [[ -n ${NO_FOLDING[$package]-} ]] && args+=(--no-folding)
+  echo "→ $package"
+  drop_absolute_links "$package"
+  if ((ADOPT)); then
+    # Canlı dosya repodakinin yerine geçer; farkı commit'ten önce git diff ile gör.
+    run stow "${args[@]}" --adopt zerohidz
+  else
+    backup_conflicts "$package"
+    run stow "${args[@]}" zerohidz
+  fi
+}
+
+stow_system_package() {
+  local package=$1
+  [[ -d $DOTFILES/$package/etc ]] || return
+  echo "→ $package (/etc, sudo)"
+  run sudo stow --dir="$DOTFILES" --target=/ --restow "$package"
+}
+
+# --- Kontrol ------------------------------------------------------------------
+# Programlar (Omarchy, editörler) dosyayı yeni dosya yazıp taşıyarak kaydedince symlink kopar,
+# canlı dosya bağımsız kopyaya döner ve repo geride kalır.
+check_package() {
+  local package=$1 root=$DOTFILES/$1/home/zerohidz rel target pattern=${IGNORE[$1]-} bad=0
+  [[ -d $root ]] || return 0
+  while IFS= read -r -d '' rel; do
+    rel=${rel#./}
+    [[ -n $pattern && $rel =~ ${pattern}$ ]] && continue
+    target=$HOME/$rel
+    [[ $(realpath -m -- "$target") == $(realpath -m -- "$root/$rel") ]] && continue
+    bad=1
+    if [[ ! -e $target ]]; then echo "  yok:   ~/$rel"
+    elif cmp -s "$target" "$root/$rel"; then echo "  kopuk (aynı içerik): ~/$rel"
+    else echo "  kopuk (FARKLI):      ~/$rel"
+    fi
+  done < <(cd "$root" && find . \( -type f -o -type l \) -print0)
+  ((bad)) && echo "  → $package: ./install.sh --adopt $package (canlıyı al) ya da ./install.sh $package (repodakini geri koy)"
+  return 0
+}
+
+# --- Omarchy kanalı ---------------------------------------------------------------
+# Kanal pacman deposunu ve omarchy / omarchy-dev paketini belirler. Paketler kurulmadan önce
+# seçilir ki her şey bir kez, doğru kanaldan insin. (dev kanalı ~/omarchy checkout'u ister, burada yok.)
+choose_channel() {
+  [[ $OS == linux ]] && command -v omarchy-channel-current >/dev/null || return 0
+  local current saved=""
+  # SSH gibi login olmayan shell'de OMARCHY_PATH yok; omarchy betikleri set -u ile çöker.
+  export OMARCHY_PATH=${OMARCHY_PATH:-/usr/share/omarchy}
+  current=$(omarchy-channel-current)
+  [[ -r $DOTFILES/packages/omarchy-channel ]] && saved=$(<"$DOTFILES/packages/omarchy-channel")
+  if [[ -z $CHANNEL ]]; then
+    if ((DRY || YES)) || [[ ! -t 0 ]]; then
+      echo "Omarchy kanalı: $current (değişmiyor; seçmek için --channel=stable|rc|edge)"
+      return 0
+    fi
+    read -rp "Omarchy kanalı [stable/rc/edge] (şu an: $current${saved:+, eski makinede: $saved}; Enter = değiştirme): " CHANNEL
+    [[ -z $CHANNEL ]] && return 0
+  fi
+  case $CHANNEL in
+    stable|rc|edge) ;;
+    *) echo "Bilinmeyen kanal: $CHANNEL (stable|rc|edge)" >&2; exit 2 ;;
+  esac
+  [[ $CHANNEL == "$current" ]] && { echo "Omarchy kanalı zaten $current."; return 0; }
+  echo "→ Omarchy kanalı: $current → $CHANNEL"
+  run omarchy-channel-set "$CHANNEL"
+}
+
+# --- Paketler (Linux) ------------------------------------------------------------
+read_list() { sed -e 's/#.*//' -e 's/[[:space:]]//g' "$1" | grep -v '^$'; }
+
+# macOS: packages/Brewfile (Mac'te ./update.sh üretir: brew bundle dump).
+install_packages_macos() {
+  command -v brew >/dev/null || { echo "Önce Homebrew kur: https://brew.sh" >&2; exit 1; }
+  if [[ ! -f $DOTFILES/packages/Brewfile ]]; then
+    echo "packages/Brewfile yok: Mac'te bir kez ./update.sh --commit çalıştır, liste oluşsun." >&2
+    return 0
+  fi
+  # Biri kurulamazsa bundle diğerlerine devam eder, sonda özet verir.
+  run brew bundle --file="$DOTFILES/packages/Brewfile" || echo "Brewfile'daki bazı paketler kurulamadı (yukarıya bak)." >&2
+}
+
+install_packages() {
+  [[ $OS == macos ]] && { install_packages_macos; return 0; }
+  [[ $OS == linux ]] || return 0
+  local repo=() aur=() missing=() p available
+  available=$(pacman -Slq | sort -u)
+  # Depoda artık olmayan bir paket bütün kurulumu durdurmasın: önce ayıkla.
+  while read -r p; do
+    if grep -qx -- "$p" <<<"$available"; then repo+=("$p"); else missing+=("$p"); fi
+  done < <(read_list "$DOTFILES/packages/pacman.txt")
+  ((${#missing[@]})) && echo "Depoda bulunamadı, atlandı: ${missing[*]}" >&2
+  # --yes: --noconfirm çakışma sorusunda varsayılan "hayır"ı seçip bütün işlemi iptal eder;
+  # --ask 4 çakışan paketin kaldırılmasını kabul eder (ör. vi → ex-vi-compat).
+  local pacman_yes=() yay_yes=()
+  ((YES)) && pacman_yes=(--noconfirm --ask 4)
+  # Menüler kapatılır (yalnız cevaplanırsa yay soruyu yine ekrana basar).
+  # --ask 4 burada da: ör. neovim-nightly-bin Omarchy'nin neovim'iyle çakışır, yoksa kurulum iptal olur.
+  ((YES)) && yay_yes=(--noconfirm --ask 4 --cleanmenu=false --diffmenu=false --editmenu=false --removemake)
+  ((${#repo[@]})) && run sudo pacman -S --needed "${pacman_yes[@]}" "${repo[@]}"
+  mapfile -t aur < <(read_list "$DOTFILES/packages/aur.txt")
+  if ((${#aur[@]})); then
+    command -v yay >/dev/null || { echo "yay yok: AUR paketleri atlandı." >&2; return 0; }
+    # Her paket ayrı: biri derlenemezse diğerleri yine kurulsun.
+    # "checksum-atla" işaretli paketler (aur.txt'te yorum): kaynağı her gün değişen nightly -bin
+    # paketleri. PKGBUILD'deki sağlama toplamı dünkü dosyanınki olduğu için doğrulama hep düşer.
+    local skipsum
+    skipsum=$(grep -E '^[^#].*#.*checksum-atla' "$DOTFILES/packages/aur.txt" | sed 's/[[:space:]]*#.*//')
+    for p in "${aur[@]}"; do
+      pacman -Qq "$p" >/dev/null 2>&1 && continue
+      local extra=()
+      grep -qx -- "$p" <<<"$skipsum" && extra=(--mflags --skipchecksums)
+      run yay -S --needed "${yay_yes[@]}" "${extra[@]}" "$p" || echo "AUR kurulamadı: $p" >&2
+    done
+  fi
+  echo "Donanıma özel paketler kurulmadı, gerekirse bak: packages/hardware.txt"
+}
+
+clone_repo() {
+  local url=$1 dir=$2
+  [[ -d $dir/.git ]] && { echo "  var: ${dir/#$HOME/\~}"; return 0; }
+  if [[ -e $dir ]]; then
+    echo "  yedek: ${dir/#$HOME/\~} → $backup_root/"
+    run mkdir -p "$backup_root"
+    run mv -- "$dir" "$backup_root/"
+  fi
+  run git clone "$url" "$dir"
+}
+
+install_extras() {
+  local url
+  echo "→ repolar"
+  clone_repo "$NVIM_REPO" "$HOME/.config/nvim"
+  [[ $OS == linux ]] || return 0 # aşağısı Omarchy'ye özel; kanata'nın macOS kurulumu yok
+  clone_repo "$KANATA_REPO" "$KANATA_DIR"
+  echo "→ Omarchy eklentileri (açık olanlar omarchy paketindeki shell.json'da)"
+  while read -r url; do
+    [[ -d $HOME/.config/omarchy/plugins && -n $(grep -rlsF "$url" "$HOME"/.config/omarchy/plugins/*/.git/config) ]] && continue
+    run omarchy-plugin-add "$url" --yes || echo "Eklenti kurulamadı: $url" >&2
+  done < <(read_list "$DOTFILES/packages/omarchy-plugins.txt")
+  # omarchy-theme-install her temayı kurunca uygular da; döngüde hepsi sırayla uygulanmasın
+  # diye klasör adı onun kuralıyla (omarchy-/-theme atılır, küçük harf) elle klonlanır.
+  echo "→ Omarchy temaları (uygulanmaz, Omarchy menüsünden seç)"
+  local name
+  while read -r url; do
+    name=$(basename -- "$url" .git | sed -E 's/^omarchy-//; s/-theme$//' | tr '[:upper:]' '[:lower:]')
+    [[ -d $HOME/.config/omarchy/themes/$name ]] && continue
+    run git clone -- "$url" "$HOME/.config/omarchy/themes/$name" || echo "Tema kurulamadı: $url" >&2
+  done < <(read_list "$DOTFILES/packages/omarchy-themes.txt")
+}
+
+install_kanata() {
+  [[ $OS == linux ]] || return 0
+  clone_repo "$KANATA_REPO" "$KANATA_DIR"
+  echo "→ kanata (system servisi, sudo)"
+  run "$KANATA_DIR/linux/install.sh"
+}
+
+# --- Login shell ---------------------------------------------------------------
+set_login_shell() {
+  local fish current
+  fish=$(command -v fish || true)
+  [[ -z $fish && $DRY == 1 ]] && fish=$([[ $OS == macos ]] && echo /opt/homebrew/bin/fish || echo /usr/bin/fish)
+  [[ -n $fish ]] || { echo "fish bulunamadı; login shell değişmedi." >&2; return; }
+  if [[ $OS == macos ]]; then
+    current=$(dscl . -read "/Users/$USER" UserShell | awk '{print $2}')
+  else
+    current=$(getent passwd "$USER" | cut -d: -f7)
+  fi
+  [[ $current == "$fish" ]] && { echo "Login shell zaten fish."; return; }
+  grep -qx "$fish" /etc/shells || run sudo sh -c "echo '$fish' >> /etc/shells"
+  echo "Login shell: $current → $fish (şifre sorabilir; etkisi bir sonraki girişte)"
+  run chsh -s "$fish"
+}
+
+if ((CHECK)); then
+  for package in "${PACKAGES[@]}"; do check_package "$package"; done
+  exit 0
+fi
+
+((PKGS)) && { choose_channel; install_packages; }
+((${#SELECTED[@]} || ADOPT)) || install_tools
+for package in "${PACKAGES[@]}"; do
+  stow_package "$package"
+done
+((EXTRAS)) && install_extras
+if ((SYSTEM)) && [[ $OS == linux ]]; then
+  for package in "${SYSTEM_PACKAGES[@]}"; do
+    stow_system_package "$package"
+  done
+  install_kanata
+fi
+if ((${#SELECTED[@]} == 0)) || [[ " ${SELECTED[*]} " == *" shell "* ]]; then
+  link_bashrc
+  set_login_shell
+fi
+[[ -d $backup_root ]] && echo "Çakışan dosyalar yedeklendi: $backup_root"
+echo "Bitti."

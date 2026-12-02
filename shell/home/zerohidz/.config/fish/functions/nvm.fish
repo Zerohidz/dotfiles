@@ -5,10 +5,13 @@ function nvm --description 'Run NVM in Bash and synchronize the Node environment
         state=$1
         shift
         export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-        nvm_script="$NVM_DIR/nvm.sh"
-        if [[ ! -s "$nvm_script" && -n "${HOMEBREW_PREFIX:-}" ]]; then
-            nvm_script="$HOMEBREW_PREFIX/opt/nvm/nvm.sh"
-        fi
+        nvm_script=
+        for candidate in "$NVM_DIR/nvm.sh" "${HOMEBREW_PREFIX:-/opt/homebrew}/opt/nvm/nvm.sh" /usr/share/nvm/nvm.sh; do
+            if [[ -s "$candidate" ]]; then
+                nvm_script="$candidate"
+                break
+            fi
+        done
         if [[ ! -s "$nvm_script" ]]; then
             printf "NVM is not installed: %s\n" "$nvm_script" >&2
             exit 127

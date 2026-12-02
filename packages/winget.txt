@@ -1,0 +1,13 @@
+# Windows TEMEL paketleri: winget install --id <id> -e. install.ps1 kurar.
+# Yalnız temel terminal araçları; "full" seçilirse winget-full.txt de eklenir. kanata winget'ten gelmez, install.ps1 kanata-setup ile kurar.
+# Kimlikleri doğrulamak için: winget search <ad>
+Git.Git
+Neovim.Neovim
+Neovide.Neovide
+BurntSushi.ripgrep.MSVC
+sharkdp.fd
+junegunn.fzf
+sxyazi.yazi
+ajeetdsouza.zoxide
+eza-community.eza
+

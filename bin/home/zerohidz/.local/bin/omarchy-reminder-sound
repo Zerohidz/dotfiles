@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+
+SOUND="${OMARCHY_REMINDER_SOUND:-/usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga}"
+
+dbus-monitor --session "type='method_call',interface='org.freedesktop.Notifications',member='Notify'" |
+  awk '
+  /member=Notify$/ { if (app=="omarchy-action" && sum=="Reminder") { print "PLAY"; fflush() }; app=""; sum=""; n=0; next }
+  /^   string "/ { n++; s=$0; sub(/^   string "/,"",s); sub(/"$/,"",s); if (n==1) app=s; if (n==3) sum=s }
+  END { if (app=="omarchy-action" && sum=="Reminder") { print "PLAY"; fflush() } }
+  ' |
+  while read -r _; do
+    pw-play "$SOUND" 2>/dev/null || true
+  done

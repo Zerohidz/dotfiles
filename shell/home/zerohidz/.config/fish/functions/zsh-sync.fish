@@ -1,4 +1,4 @@
-function zsh-sync --description 'Reload personal exports, aliases and functions from .zshrc'
+function zsh-sync --description 'Reload personal exports, aliases and functions from .zshrc (macOS) or .bashrc'
     if set -q __dursun_startup_pid
         __dursun_ensure_startup
     end
@@ -7,7 +7,7 @@ function zsh-sync --description 'Reload personal exports, aliases and functions 
     end
     set -l script (command mktemp -t fish-zsh-sync.XXXXXX)
     or return 1
-    printf '%s' "$__zsh_baseline" | command python3 "$HOME/.config/fish/helpers/zsh_bridge.py" sync "$script"
+    printf '%s' "$__zsh_baseline" | command /usr/bin/python3 "$HOME/.config/fish/helpers/shell_bridge.py" sync "$script"
     source "$script"
     set -l result $status
     command rm -f -- "$script"

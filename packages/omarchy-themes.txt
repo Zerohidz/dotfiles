@@ -1,0 +1,6 @@
+# İndirilen Omarchy temaları: omarchy-theme-install <url>. Kendi temaların omarchy paketinde.
+https://github.com/Grenish/omarchy-akane-theme.git
+https://github.com/ForrestKnight/omarchy-forest-night-theme.git
+https://github.com/bjarneo/omarchy-matrix-theme.git
+https://github.com/rondilley/omarchy-retropc-theme.git
+https://github.com/OldJobobo/omarchy-sakura-mochi-theme.git

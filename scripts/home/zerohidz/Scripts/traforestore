@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -lt 1 ]]; then
+    echo "Kullanım: traforestore <dosya.sql>" >&2
+    exit 1
+fi
+
+if [[ ! -f "$1" ]]; then
+    echo "Hata: dosya bulunamadı: $1" >&2
+    exit 1
+fi
+
+exec psql "host=localhost port=5432 user=postgres dbname=transformer-maintenance-postgres" -f "$1"

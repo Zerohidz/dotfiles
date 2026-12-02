@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+# Yanlışlıkla buraya üretilen SSH anahtarları
+id_*
+!id_*/
+*.pem
+*.key

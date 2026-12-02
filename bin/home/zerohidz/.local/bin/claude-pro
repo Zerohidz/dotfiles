@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# claude-pro — ikinci Claude hesabını (20$ Pro) ana kurulumla yan yana çalıştırır.
+#
+# Mekanizma: resmi CLAUDE_CONFIG_DIR. Profil dizini ($PROFILE) kendi .credentials.json'ını
+# ve kendi .claude.json'ını (hesap kimliği, org/model cache'leri) tutar. Geri kalan her şey
+# (CLAUDE.md, settings, agents, skills, hooks, plugins, projects/ → auto memory + transcript'ler,
+# history) ~/.claude'a symlink'tir, yani ortaktır.
+#
+#   claude-pro            → Pro hesabıyla claude (argümanlar aynen geçer)
+#   claude-pro /login     → ilk kurulumda: içeride /login yazıp Pro hesabıyla gir
+#   CLAUDE_PRO_SYNC=0     → .claude.json'a mcpServers senkronunu atla
+
+set -euo pipefail
+
+MAIN="${CLAUDE_MAIN_DIR:-$HOME/.claude}"
+PROFILE="${CLAUDE_PRO_DIR:-$HOME/.claude-pro}"
+
+# Profil başına AYRI kalması gerekenler: credential, hesap/global config, daemon ve
+# oturum runtime state'i. Bunların dışında MAIN'deki her üst düzey girdi paylaşılır.
+PRIVATE_RE='^(\.credentials\.json|\.claude\.json.*|daemon.*|sessions|session-env|state|ide|bridge-spawn|jobs|shell-snapshots|debug|telemetry|statsig|cache|backups|seed-admin|chrome|\.last-.*|mcp-needs-auth-cache\.json|gh-pr-status-cache\.json)$'
+
+mkdir -p "$PROFILE"
+chmod 700 "$PROFILE"
+
+# 1) Paylaşılan girdileri symlink'le (MAIN'e sonradan eklenenleri de her açılışta yakalar).
+shopt -s dotglob nullglob
+for src in "$MAIN"/*; do
+  name="${src##*/}"
+  [[ "$name" =~ $PRIVATE_RE ]] && continue
+  dst="$PROFILE/$name"
+  if [[ -L "$dst" ]]; then
+    [[ "$(readlink "$dst")" == "$src" ]] || ln -sfn "$src" "$dst"
+  elif [[ ! -e "$dst" ]]; then
+    ln -s "$src" "$dst"
+  fi
+  # dst gerçek dosya/dizinse dokunma: kullanıcı bilerek ayırmış olabilir.
+done
+
+# 2) Profilin .claude.json'ını ana ~/.claude.json'dan besle:
+#    - ilk açılışta: onboarding bayrakları + proje trust kayıtları + mcpServers
+#    - sonraki açılışlarda: sadece user-scope mcpServers (ana tarafta eklenen MCP'ler gelsin)
+#    Hesaba özgü alanlar (oauthAccount, *Cache, GrowthBook vb.) ASLA kopyalanmaz.
+if [[ "${CLAUDE_PRO_SYNC:-1}" != 0 && -f "$HOME/.claude.json" ]]; then
+  python3 -I - "$HOME/.claude.json" "$PROFILE/.claude.json" <<'PY' || echo "claude-pro: .claude.json senkronu atlandı" >&2
+import json, os, sys, tempfile
+src_p, dst_p = sys.argv[1], sys.argv[2]
+src = json.load(open(src_p))
+first = not os.path.exists(dst_p)
+dst = {} if first else json.load(open(dst_p))
+changed = False
+if first:
+    for k in ("hasCompletedOnboarding", "lastOnboardingVersion", "installMethod",
+              "autoUpdates", "theme", "projects", "hasSeenTasksHint",
+              "hasCompletedClaudeInChromeOnboarding", "claudeInChromeDefaultEnabled",
+              "shiftEnterKeyBindingInstalled", "respectGitignore", "autoConnectIde"):
+        if k in src:
+            dst[k] = src[k]
+    changed = True
+if dst.get("mcpServers") != src.get("mcpServers", {}):
+    dst["mcpServers"] = src.get("mcpServers", {})
+    changed = True
+if changed:
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(dst_p), prefix=".claude.json.sync.")
+    with os.fdopen(fd, "w") as f:
+        json.dump(dst, f, indent=2)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, dst_p)
+PY
+fi
+
+export CLAUDE_CONFIG_DIR="$PROFILE"
+# Ana kurulumun credential override'ı varsa sızmasın.
+unset CLAUDE_SECURESTORAGE_CONFIG_DIR
+exec claude "$@"

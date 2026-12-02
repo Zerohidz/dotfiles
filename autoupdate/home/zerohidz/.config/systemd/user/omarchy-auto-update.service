@@ -1,0 +1,10 @@
+[Unit]
+Description=Haftalık omarchy update (terminalde şifre sorar)
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/omarchy-auto-update
+# Terminal kapanana kadar servis açık kalır; şifre beklerken zaman aşımına düşmesin.
+TimeoutStartSec=infinity

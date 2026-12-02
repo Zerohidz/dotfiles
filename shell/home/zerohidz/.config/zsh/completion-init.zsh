@@ -3,11 +3,13 @@ _dursun_init_completion() {
   [[ ${_dursun_completion_ready:-0} == 1 ]] && return 0
   autoload -Uz compinit
   compinit -i || return
-  local nvm_completion="$NVM_DIR/bash_completion"
-  if [[ ! -s "$nvm_completion" && -n ${HOMEBREW_PREFIX-} ]]; then
-    nvm_completion="$HOMEBREW_PREFIX/opt/nvm/etc/bash_completion.d/nvm"
-  fi
-  [[ -s "$nvm_completion" ]] && source "$nvm_completion"
+  local nvm_completion
+  for nvm_completion in "$NVM_DIR/bash_completion" "${HOMEBREW_PREFIX:-/opt/homebrew}/opt/nvm/etc/bash_completion.d/nvm" /usr/share/nvm/bash_completion; do
+    if [[ -s $nvm_completion ]]; then
+      source "$nvm_completion"
+      break
+    fi
+  done
   (( $+commands[fzf] )) && eval "$(fzf --zsh)"
   # Register cd completion now that compdef exists; cd itself was available immediately.
   (( $+commands[zoxide] )) && eval "$(zoxide init zsh --cmd cd)"

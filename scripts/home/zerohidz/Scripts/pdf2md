@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Usage: pdf2md <file.pdf> [N | start end]
+# Single number N -> first N pages. Two numbers -> start-end range (1-indexed, inclusive).
+# No numbers -> whole document.
+
+set -e
+
+pdf="$1"
+arg2="${2:-}"
+arg3="${3:-}"
+
+if [ -n "$arg2" ] && [ -n "$arg3" ]; then
+    start="$arg2"
+    end="$arg3"
+elif [ -n "$arg2" ]; then
+    start=1
+    end="$arg2"
+else
+    start=1
+    end=""
+fi
+
+if [ -z "$pdf" ]; then
+    echo "Usage: pdf2md <file.pdf> [start_page] [end_page]"
+    exit 1
+fi
+
+out="${pdf%.pdf}.md"
+
+python3 - "$pdf" "$start" "$end" "$out" <<'EOF'
+import sys
+import pymupdf
+import pymupdf4llm
+
+pdf, start, end, out = sys.argv[1:5]
+start = int(start)
+
+if end:
+    end = int(end)
+else:
+    with pymupdf.open(pdf) as doc:
+        end = doc.page_count
+
+pages = list(range(start - 1, end))
+md = pymupdf4llm.to_markdown(pdf, pages=pages)
+
+with open(out, "w") as f:
+    f.write(md)
+
+print(f"done: {out} (pages {start}-{end}, {len(md)} chars)")
+EOF

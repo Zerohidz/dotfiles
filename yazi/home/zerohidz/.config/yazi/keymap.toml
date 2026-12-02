@@ -11,6 +11,8 @@ keymap = [
   {on  = "<C-n>",     run  = '''shell --orphan -- case "$(uname -s)" in Darwin) open "$PWD" ;; *) nautilus "$PWD" ;; esac''',  desc = "Open Finder (macOS) or Nautilus (Linux) here"},
   {on  = "<C-v>",     run  = '''shell --orphan -- neovide --fork "$PWD"''',  desc = "Open Neovide here"},
 
+  {on  = "<C-p>",     run  = '''shell --orphan -- vlc --avcodec-hw=none %h''',  desc = "Üzerindeki dosyayı VLC ile aç"},
+
   { on = "ç",       run = '''shell -- drag=$(command -v ripdrag) || drag="$HOME/.cargo/bin/ripdrag"; "$drag" --no-click --and-exit --icon-size 64 --target --all %s''', desc = "Fotoğrafı ripdrag ile sürükle" },
 
 	{ on = "<Esc>", run = "escape",             desc = "Exit visual mode, clear selection, or cancel search" },

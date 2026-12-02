@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+
+DEFAULT=/home/zerohidz/DEV/TransformerMaintenance
+PROJECT=$(realpath "${1:-$DEFAULT}")
+
+tmux new-session -d -s backend -c "$PROJECT/backend"
+tmux send-keys -t backend "just watch" Enter
+
+tmux new-session -d -s client -c "$PROJECT/client"
+tmux send-keys -t client "npm run dev" Enter
+
+echo "backend → tmux attach -t backend"
+echo "client  → tmux attach -t client"

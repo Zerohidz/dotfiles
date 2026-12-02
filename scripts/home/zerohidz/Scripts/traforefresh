@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+get-backup
+
+SQL_FILE=$(ls -t "$HOME"/transformer-maintenance-postgres_*.sql | head -1)
+
+if [[ -z "$SQL_FILE" ]]; then
+    echo "Hata: indirilen SQL dosyası bulunamadı!" >&2
+    exit 1
+fi
+
+echo "Restore ediliyor: $SQL_FILE"
+trafodrop
+trafocreate
+traforestore "$SQL_FILE"
+
+echo "Bitti."

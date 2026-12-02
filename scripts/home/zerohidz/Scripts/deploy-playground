@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Playground backend+frontend deploy workflow'larını verilen branch'te tetikler.
+set -euo pipefail
+
+BACKEND_WORKFLOW="backend-deploy-playground.yml"
+FRONTEND_WORKFLOW="frontend-deploy-playground.yml"
+
+usage() {
+  echo "Kullanım: $(basename "$0") <branch> [--backend-only|--frontend-only]"
+  exit 1
+}
+
+[[ $# -ge 1 ]] || usage
+BRANCH="$1"
+MODE="${2:-}"
+
+if ! git show-ref --verify --quiet "refs/heads/$BRANCH" && ! git show-ref --verify --quiet "refs/remotes/origin/$BRANCH"; then
+  echo "Uyarı: '$BRANCH' yerelde/origin'de bulunamadı, devam ediliyor (gh kendi kontrol eder)." >&2
+fi
+
+run_backend() {
+  echo "Backend playground deploy tetikleniyor -> $BRANCH"
+  gh workflow run "$BACKEND_WORKFLOW" --ref "$BRANCH"
+}
+
+run_frontend() {
+  echo "Frontend playground deploy tetikleniyor -> $BRANCH"
+  gh workflow run "$FRONTEND_WORKFLOW" --ref "$BRANCH"
+}
+
+case "$MODE" in
+  --backend-only) run_backend ;;
+  --frontend-only) run_frontend ;;
+  "") run_backend; run_frontend ;;
+  *) usage ;;
+esac
+
+echo "Tetiklendi. Takip: gh run list --branch $BRANCH"
