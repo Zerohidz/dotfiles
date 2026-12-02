@@ -8,6 +8,7 @@
 #   ./install.sh --packages   # yalnız bu adım (+ ayarların stow'u); birden fazla verilebilir:
 #   ./install.sh --extras     #   nvim + kanata-setup repoları, Omarchy eklenti/temaları
 #   ./install.sh --system     #   /etc paketleri (iwd) + kanata system servisi, sudo ile
+#   (sudo şifresi başta bir kez sorulur, kurulum boyunca tekrar sorulmaz; hatalar sonda listelenir)
 #   ./install.sh --ask        # paket kurulumunda pacman/yay sorularını göster (varsayılan: hiçbir şey sormaz)
 #   ./install.sh --channel=edge # Omarchy kanalı (stable|rc|edge); verilmezse sorar
 #   ./install.sh --check      # symlink'i kopmuş (programın yeniden yazdığı) dosyaları listele
@@ -38,7 +39,7 @@ for arg in "$@"; do
     --channel=*) CHANNEL=${arg#--channel=} ;;
     -y|--yes) YES=1 ;; # eski ad; artık varsayılan
     --ask) YES=0 ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     -*) echo "Bilinmeyen seçenek: $arg" >&2; exit 2 ;;
     *) SELECTED+=("$arg") ;;
   esac
@@ -273,7 +274,7 @@ install_packages_macos() {
     return 0
   fi
   # Biri kurulamazsa bundle diğerlerine devam eder, sonda özet verir.
-  run brew bundle --file="$DOTFILES/packages/Brewfile" || echo "Brewfile'daki bazı paketler kurulamadı (yukarıya bak)." >&2
+  run brew bundle --file="$DOTFILES/packages/Brewfile" || fail "Brewfile'daki bazı paketler (yukarıya bak)"
 }
 
 install_packages() {
@@ -285,7 +286,7 @@ install_packages() {
   while read -r p; do
     if grep -qx -- "$p" <<<"$available"; then repo+=("$p"); else missing+=("$p"); fi
   done < <(read_list "$DOTFILES/packages/pacman.txt")
-  ((${#missing[@]})) && echo "Depoda bulunamadı, atlandı: ${missing[*]}" >&2
+  ((${#missing[@]})) && fail "depoda bulunamadı: ${missing[*]}"
   # --yes: --noconfirm çakışma sorusunda varsayılan "hayır"ı seçip bütün işlemi iptal eder;
   # --ask 4 çakışan paketin kaldırılmasını kabul eder (ör. vi → ex-vi-compat).
   local pacman_yes=() yay_yes=()
@@ -306,7 +307,7 @@ install_packages() {
       pacman -Qq "$p" >/dev/null 2>&1 && continue
       local extra=()
       grep -qx -- "$p" <<<"$skipsum" && extra=(--mflags --skipchecksums)
-      run yay -S --needed "${yay_yes[@]}" "${extra[@]}" "$p" || echo "AUR kurulamadı: $p" >&2
+      run yay -S --needed "${yay_yes[@]}" "${extra[@]}" "$p" || fail "AUR paketi $p (yay çıktısı yukarıda; çoğu zaman paketin AUR tarifi bozuk)"
     done
   fi
   echo "Donanıma özel paketler kurulmadı, gerekirse bak: packages/hardware.txt"
@@ -332,7 +333,7 @@ install_extras() {
   echo "→ Omarchy eklentileri (açık olanlar omarchy paketindeki shell.json'da)"
   while read -r url; do
     [[ -d $HOME/.config/omarchy/plugins && -n $(grep -rlsF "$url" "$HOME"/.config/omarchy/plugins/*/.git/config) ]] && continue
-    run omarchy-plugin-add "$url" --yes || echo "Eklenti kurulamadı: $url" >&2
+    run omarchy-plugin-add "$url" --yes || fail "Omarchy eklentisi $url"
   done < <(read_list "$DOTFILES/packages/omarchy-plugins.txt")
   # omarchy-theme-install her temayı kurunca uygular da; döngüde hepsi sırayla uygulanmasın
   # diye klasör adı onun kuralıyla (omarchy-/-theme atılır, küçük harf) elle klonlanır.
@@ -341,7 +342,7 @@ install_extras() {
   while read -r url; do
     name=$(basename -- "$url" .git | sed -E 's/^omarchy-//; s/-theme$//' | tr '[:upper:]' '[:lower:]')
     [[ -d $HOME/.config/omarchy/themes/$name ]] && continue
-    run git clone -- "$url" "$HOME/.config/omarchy/themes/$name" || echo "Tema kurulamadı: $url" >&2
+    run git clone -- "$url" "$HOME/.config/omarchy/themes/$name" || fail "Omarchy teması $url"
   done < <(read_list "$DOTFILES/packages/omarchy-themes.txt")
 }
 
@@ -349,7 +350,7 @@ install_kanata() {
   [[ $OS == linux ]] || return 0
   clone_repo "$KANATA_REPO" "$KANATA_DIR"
   echo "→ kanata (system servisi, sudo)"
-  run "$KANATA_DIR/linux/install.sh"
+  run "$KANATA_DIR/linux/install.sh" || fail "kanata servisi"
 }
 
 # --- Login shell ---------------------------------------------------------------
@@ -365,13 +366,31 @@ set_login_shell() {
   fi
   [[ $current == "$fish" ]] && { echo "Login shell zaten fish."; return; }
   grep -qx "$fish" /etc/shells || run sudo sh -c "echo '$fish' >> /etc/shells"
-  echo "Login shell: $current → $fish (şifre sorabilir; etkisi bir sonraki girişte)"
-  run chsh -s "$fish"
+  echo "Login shell: $current → $fish (etkisi bir sonraki girişte)"
+  if [[ $OS == linux ]]; then
+    run sudo chsh -s "$fish" "$USER" || fail "login shell fish yapılamadı"
+  else
+    run chsh -s "$fish" || fail "login shell fish yapılamadı"
+  fi
 }
 
 if ((CHECK)); then
   for package in "${PACKAGES[@]}"; do check_package "$package"; done
   exit 0
+fi
+
+# Kurulamayan şeyler kurulumu durdurmaz; sonda tek listede gösterilir.
+FAILED=()
+fail() { FAILED+=("$*"); echo "UYARI: $*" >&2; }
+
+# sudo şifresi başta bir kez sorulur; kurulum boyunca arka planda tazelenir, bitince bırakılır.
+# (yay/pacman uzun derlemelerde sudo zaman aşımına düşüp yeniden şifre istemesin.)
+if [[ $OS == linux ]] && ((!DRY)) && ((PKGS || SYSTEM || ${#SELECTED[@]} == 0)); then
+  echo "sudo şifresi bir kez sorulacak; kurulum boyunca bir daha sorulmaz."
+  sudo -v
+  ( while sleep 50; do sudo -n -v 2>/dev/null || exit; kill -0 $$ 2>/dev/null || exit; done ) &
+  SUDO_KEEPALIVE=$!
+  trap 'kill $SUDO_KEEPALIVE 2>/dev/null; sudo -k' EXIT
 fi
 
 ((PKGS)) && { choose_channel; install_packages; }
@@ -391,4 +410,10 @@ if ((${#SELECTED[@]} == 0)) || [[ " ${SELECTED[*]} " == *" shell "* ]]; then
   set_login_shell
 fi
 [[ -d $backup_root ]] && echo "Çakışan dosyalar yedeklendi: $backup_root"
-echo "Bitti."
+if ((${#FAILED[@]})); then
+  echo
+  echo "Bitti, ama şunlar kurulamadı (geri kalan her şey kuruldu):"
+  printf '  - %s\n' "${FAILED[@]}"
+else
+  echo "Bitti, hatasız."
+fi
