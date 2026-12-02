@@ -115,7 +115,7 @@ install_tools() {
     if [[ $OS == linux ]] && command -v mise >/dev/null; then
       # mise az indirilen paketleri reddeder (wikit ~90/hafta); onay vermek kullanıcının kararı.
       run mise use -g npm:wikit ||
-        echo "wikit kurulmadı: mise düşük indirme sayısı yüzünden reddetti. Paketi inceleyip onaylıyorsan: mise use -g npm:wikit (allow_low_downloads)" >&2
+        echo "wikit kurulmadı (mise hatası yukarıda; w komutu dışında hiçbir şeyi etkilemez). Sonra: mise use -g node@lts npm:wikit" >&2
     elif command -v npm >/dev/null; then
       run npm install -g wikit
     else
