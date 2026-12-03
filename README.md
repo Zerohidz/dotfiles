@@ -8,6 +8,7 @@
 git clone git@github.com:Zerohidz/dotfiles ~/.dotfiles
 ~/.dotfiles/install.sh -n      # önce ne yapacağını gör
 ~/.dotfiles/install.sh         # hiçbir şey sormadan kurar (--ask: pacman/yay sorularını göster)
+~/.dotfiles/install.sh --basic # sunucu/ikinci makine: paketlerden yalnız packages/basic.txt (ayarlar, nvim, kanata yine tam)
 ```
 
 Linux'ta argümansız `install.sh` sırasıyla şunları yapar (tek adım için `--packages`, `--extras`, `--system`; yalnız stow için paket adı, ör. `./install.sh hypr`):

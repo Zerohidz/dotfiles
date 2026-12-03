@@ -9,6 +9,8 @@
 #   ./install.sh --extras     #   nvim + kanata-setup repoları, Omarchy eklenti/temaları
 #   ./install.sh --system     #   /etc paketleri (iwd) + kanata system servisi, sudo ile
 #   (sudo şifresi başta bir kez sorulur, kurulum boyunca tekrar sorulmaz; hatalar sonda listelenir)
+#   ./install.sh --basic      # paketlerden yalnız packages/basic.txt (sunucu/ikinci makine); ayarlar, nvim,
+#                             #   kanata, kısayollar yine tam kurulur
 #   ./install.sh --ask        # paket kurulumunda pacman/yay sorularını göster (varsayılan: hiçbir şey sormaz)
 #   ./install.sh --channel=edge # Omarchy kanalı (stable|rc|edge); verilmezse sorar
 #   ./install.sh --check      # symlink'i kopmuş (programın yeniden yazdığı) dosyaları listele
@@ -26,6 +28,7 @@ CHECK=0
 ADOPT=0
 CHANNEL=
 YES=1
+BASIC=0
 SELECTED=()
 for arg in "$@"; do
   case $arg in
@@ -39,7 +42,8 @@ for arg in "$@"; do
     --channel=*) CHANNEL=${arg#--channel=} ;;
     -y|--yes) YES=1 ;; # eski ad; artık varsayılan
     --ask) YES=0 ;;
-    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
+    --basic) BASIC=1 ;;
+    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
     -*) echo "Bilinmeyen seçenek: $arg" >&2; exit 2 ;;
     *) SELECTED+=("$arg") ;;
   esac
@@ -54,6 +58,7 @@ esac
 # Hiçbir adım ya da paket seçilmediyse her şeyi yap (yeni makine). Adım seçildiyse yalnız o;
 # paket adı verildiyse yalnız o paketlerin stow'u (araç kurulumu, login shell de yok).
 if ((!PKGS && !EXTRAS && !SYSTEM && !CHECK && !ADOPT && ${#SELECTED[@]} == 0)); then
+  # --basic tek başına verilirse de "her şey" kurulur, yalnız paket listesi küçülür.
   PKGS=1 EXTRAS=1
   [[ $OS == linux ]] && SYSTEM=1 # macOS'ta /etc paketi ve kanata yok
 fi
@@ -308,9 +313,18 @@ install_packages() {
   local repo=() aur=() missing=() p available
   available=$(pacman -Slq | sort -u)
   # Depoda artık olmayan bir paket bütün kurulumu durdurmasın: önce ayıkla.
-  while read -r p; do
-    if grep -qx -- "$p" <<<"$available"; then repo+=("$p"); else missing+=("$p"); fi
-  done < <(read_list "$DOTFILES/packages/pacman.txt")
+  if ((BASIC)); then
+    # Temel liste karışık: depoda olan pacman'e, olmayan AUR'a.
+    echo "→ temel paketler (packages/basic.txt)"
+    while read -r p; do
+      if grep -qx -- "$p" <<<"$available"; then repo+=("$p"); else aur+=("$p"); fi
+    done < <(read_list "$DOTFILES/packages/basic.txt")
+  else
+    while read -r p; do
+      if grep -qx -- "$p" <<<"$available"; then repo+=("$p"); else missing+=("$p"); fi
+    done < <(read_list "$DOTFILES/packages/pacman.txt")
+    mapfile -t aur < <(read_list "$DOTFILES/packages/aur.txt")
+  fi
   ((${#missing[@]})) && fail "depoda bulunamadı: ${missing[*]}"
   # --yes: --noconfirm çakışma sorusunda varsayılan "hayır"ı seçip bütün işlemi iptal eder;
   # --ask 4 çakışan paketin kaldırılmasını kabul eder (ör. vi → ex-vi-compat).
@@ -320,14 +334,13 @@ install_packages() {
   # --ask 4 burada da: ör. neovim-nightly-bin Omarchy'nin neovim'iyle çakışır, yoksa kurulum iptal olur.
   ((YES)) && yay_yes=(--noconfirm --ask 4 --cleanmenu=false --diffmenu=false --editmenu=false --removemake)
   ((${#repo[@]})) && run sudo pacman -S --needed "${pacman_yes[@]}" "${repo[@]}"
-  mapfile -t aur < <(read_list "$DOTFILES/packages/aur.txt")
   if ((${#aur[@]})); then
     command -v yay >/dev/null || { echo "yay yok: AUR paketleri atlandı." >&2; return 0; }
     # Her paket ayrı: biri derlenemezse diğerleri yine kurulsun.
     # "checksum-atla" işaretli paketler (aur.txt'te yorum): kaynağı her gün değişen nightly -bin
     # paketleri. PKGBUILD'deki sağlama toplamı dünkü dosyanınki olduğu için doğrulama hep düşer.
     local skipsum
-    skipsum=$(grep -E '^[^#].*#.*checksum-atla' "$DOTFILES/packages/aur.txt" | sed 's/[[:space:]]*#.*//')
+    skipsum=$(grep -hE '^[^#].*#.*checksum-atla' "$DOTFILES/packages/aur.txt" | sed 's/[[:space:]]*#.*//')
     for p in "${aur[@]}"; do
       pacman -Qq "$p" >/dev/null 2>&1 && continue
       local extra=()

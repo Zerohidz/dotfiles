@@ -1,0 +1,13 @@
+# --basic: yalnız ayarların çalışması için gereken paketler (pacman ya da AUR, ikisi de olur).
+# Elle tutulur; update.sh bu dosyaya dokunmaz. Omarchy'nin zaten getirdikleri (tmux, ripgrep,
+# fd, fzf, lazygit, zoxide, eza, git...) burada yok.
+fish                      # login shell
+kitty                     # terminal (ayarları kitty paketinde)
+yazi                      # dosya yöneticisi
+chawan                    # b/bb/bg komutları
+ddgr                      # d komutu
+stow                      # dotfiles bağları
+ttf-cascadia-mono-nerd    # nvim/Neovide fontu
+kanata-bin                # klavye düzeni
+neovim-nightly-bin        # nvim (multicursor nightly ister)
+neovide-nightly-bin       # Neovide (startup-message-capture nightly'de)
