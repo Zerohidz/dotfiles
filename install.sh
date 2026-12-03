@@ -143,6 +143,12 @@ d.setdefault("model", "claude-sonnet-5-5")
 os.makedirs(os.path.dirname(p), exist_ok=True)
 json.dump(d, open(p, "w"), indent=2)
 PYEOF
+  # antigravity (Google) da yerel ikili: PCLMUL'süz işlemcide çöker. Yerine Node'lu gemini-cli.
+  if ! grep -qw pclmulqdq /proc/cpuinfo; then
+    [[ $(mise settings get disable_tools 2>/dev/null) == *'"antigravity-cli"'* ]] || run mise settings add disable_tools antigravity-cli
+    run rm -rf "$HOME/.local/share/mise/installs/antigravity-cli"
+    run mise use -g npm:@google/gemini-cli || fail "gemini-cli kurulamadı"
+  fi
   run mise reshim >/dev/null 2>&1 || true
 }
 
