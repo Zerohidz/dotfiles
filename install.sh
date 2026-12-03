@@ -137,6 +137,9 @@ import json, os, sys
 p = sys.argv[1]
 d = json.load(open(p)) if os.path.exists(p) else {}
 d.setdefault("env", {})["DISABLE_AUTOUPDATER"] = "1"
+# Eski istemci yeni modelleri tanımaz, varsayılanı eski kalır; Opus 5.5'i sunucu 2.1.280 altına
+# vermiyor. Bu sürümle çalışan en yeni model (2026-12-03'te denendi).
+d.setdefault("model", "claude-sonnet-5-5")
 os.makedirs(os.path.dirname(p), exist_ok=True)
 json.dump(d, open(p, "w"), indent=2)
 PYEOF
