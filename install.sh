@@ -118,6 +118,31 @@ mise_skip_pacman_dupes() {
   run mise reshim >/dev/null 2>&1 || true
 }
 
+# Claude Code'un yerel ikilisi x86-64-v3 (AVX2, POPCNT...) ister; eski işlemcide (ör. Core 2)
+# "Illegal instruction" ile çöker, hiçbir yeni sürüm çalışmaz (anthropics/claude-code #96402, #109184).
+# Son JavaScript sürümü 2.1.112 Node ile çalışır: mise'nin yerel claude'u kapatılır, npm sürümü
+# kurulur, otomatik güncelleme kapatılır (yoksa kendini yine çöken sürüme günceller).
+CLAUDE_OLD_CPU_VERSION=2.1.112
+claude_for_old_cpu() {
+  [[ $OS == linux ]] && [[ -r /proc/cpuinfo ]] || return 0
+  grep -qw avx2 /proc/cpuinfo && return 0
+  command -v mise >/dev/null || { fail "claude: işlemci AVX2'siz, mise yok; eski sürüm kurulamadı"; return 0; }
+  echo "→ claude: işlemcide AVX2 yok, yeni sürümler çöker; $CLAUDE_OLD_CPU_VERSION (Node) kuruluyor"
+  [[ $(mise settings get disable_tools 2>/dev/null) == *'"claude"'* ]] || run mise settings add disable_tools claude
+  run rm -rf "$HOME/.local/share/mise/installs/claude"
+  run mise use -g node@22 "npm:@anthropic-ai/claude-code@$CLAUDE_OLD_CPU_VERSION" ||
+    { fail "claude $CLAUDE_OLD_CPU_VERSION kurulamadı"; return 0; }
+  run python3 - "$HOME/.claude/settings.json" <<'PYEOF'
+import json, os, sys
+p = sys.argv[1]
+d = json.load(open(p)) if os.path.exists(p) else {}
+d.setdefault("env", {})["DISABLE_AUTOUPDATER"] = "1"
+os.makedirs(os.path.dirname(p), exist_ok=True)
+json.dump(d, open(p, "w"), indent=2)
+PYEOF
+  run mise reshim >/dev/null 2>&1 || true
+}
+
 install_tools() {
   local missing=() tool
   case $OS in
@@ -136,6 +161,7 @@ install_tools() {
       done
       ((${#missing[@]})) && run sudo pacman -S --needed --noconfirm "${missing[@]}"
       mise_skip_pacman_dupes
+      claude_for_old_cpu
       ;;
   esac
   # w: Vikipedi özeti (npm paketi). Omarchy'de global npm paketlerini mise tutar.
