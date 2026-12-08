@@ -1,0 +1,31 @@
+include theme-tokyo-night.conf
+
+# Sol Option: tmux M-*; sağ Option: Karabiner sembol katmanı (~ ` \ |).
+macos_option_as_alt left
+
+listen_on unix:/tmp/kitty-{kitty_pid}
+
+# Cmd+Backspace: transparency aç/kapa (Linux'taki Super+Backspace karşılığı)
+map cmd+backspace remote_control set-background-opacity --toggle 1
+
+# Tokyo Night frame; keep the title bar hidden in kitty.conf.
+window_border_width 1.5pt
+window_border_radius 8pt
+window_margin_width 3
+draw_minimal_borders no
+draw_window_borders_for_single_window yes
+inactive_border_color #3b4261
+
+# macOS appearance and app integration.
+font_size 16.0
+background_opacity 0.90
+
+# macOS frosted glass.
+background_blur 20
+
+# External text files open with Neovim in a login shell.
+editor /opt/homebrew/bin/nvim
+
+# File navigation in Kitty tabs.
+map cmd+y launch --type=tab --cwd=current /bin/zsh -lic "exec yazi"
+map cmd+shift+d launch --type=tab --cwd=${HOME}/Downloads /bin/zsh -lic "exec yazi"

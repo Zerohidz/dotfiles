@@ -1,0 +1,51 @@
+# Font
+font_family CaskaydiaMono Nerd Font
+bold_italic_font auto
+font_size 9.0
+
+# Window
+window_padding_width 14
+hide_window_decorations yes
+confirm_os_window_close 0
+
+# Keybindings
+map ctrl+insert copy_to_clipboard
+map shift+insert paste_from_clipboard
+# Send Shift+Enter as CSI-u so TUIs can distinguish it from Enter.
+map shift+enter send_text all \e[13;2u
+# Kitty legacy encoding sends Alt+Shift+Enter the same as Alt+Enter; send CSI-u so tmux can match M-S-Enter.
+map alt+shift+enter send_text all \e[13;4u
+
+# Zoom (nvim'deki <C-=>/<C-*>/<C-->  atamalarıyla aynı)
+map ctrl+minus change_font_size current -1.0
+map ctrl+* change_font_size current +1.0
+
+# Allow remote access
+# socket-only: TTY escape ile (ör. ssh, güvenilmeyen çıktı) kontrol edilemez;
+# Ctrl+N pager ve omarchy-cmd-terminal-cwd KITTY_LISTEN_ON socket'ini kullanır
+allow_remote_control socket-only
+
+# Aesthetics
+cursor_shape block
+cursor_blink_interval 0
+shell_integration no-cursor
+enable_audio_bell no
+
+# Minimal Tab bar styling
+tab_bar_edge                bottom
+tab_bar_style               powerline
+tab_powerline_style         slanted
+tab_title_template          {title}{' :{}:'.format(num_windows) if num_windows > 1 else ''}
+
+scrollback_lines 10000
+scrollback_pager_history_size 10
+
+background_opacity 0.95
+dynamic_background_opacity yes
+
+# C-n'i doğrudan terminale geçir: tmux/nvim kendi C-n'ini işler, düz bash'te
+# ise ~/.bashrc'deki readline binding kitty'nin scrollback pager'ını açar
+map ctrl+n send_text all \x0e
+
+# Platform overrides must follow the common defaults.
+include ${KITTY_OS}.conf

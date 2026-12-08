@@ -1,0 +1,205 @@
+# Prefix
+set -g prefix C-Space
+set -g prefix2 C-s
+bind C-Space send-prefix
+
+# Reload config
+bind q source-file ~/.config/tmux/tmux.conf
+
+# Vi mode for copy
+setw -g mode-keys vi
+bind -T copy-mode-vi v send -X begin-selection
+bind -T copy-mode-vi y send -X copy-selection-and-cancel
+
+# Pane Controls
+bind h split-window -v -c "#{pane_current_path}"
+bind v split-window -h -c "#{pane_current_path}"
+bind x kill-pane
+
+bind -n C-M-Left select-pane -L
+bind -n C-M-Right select-pane -R
+bind -n C-M-Up select-pane -U
+bind -n C-M-Down select-pane -D
+
+bind -n C-M-S-Left resize-pane -L 5
+bind -n C-M-S-Down resize-pane -D 5
+bind -n C-M-S-Up resize-pane -U 5
+bind -n C-M-S-Right resize-pane -R 5
+
+# Window navigation
+bind r command-prompt -I "#W" "rename-window -- '%%'"
+bind c new-window -c "#{pane_current_path}"
+bind k kill-window
+
+bind -n M-1 select-window -t 1
+bind -n M-2 select-window -t 2
+bind -n M-3 select-window -t 3
+bind -n M-4 select-window -t 4
+bind -n M-5 select-window -t 5
+bind -n M-6 select-window -t 6
+bind -n M-7 select-window -t 7
+bind -n M-8 select-window -t 8
+bind -n M-9 select-window -t 9
+bind -n M-Left select-window -t -1
+bind -n M-Right select-window -t +1
+bind -n M-S-Left swap-window -t -1 \; select-window -t -1
+bind -n M-S-Right swap-window -t +1 \; select-window -t +1
+
+# Session controls
+bind R command-prompt -I "#S" "rename-session -- '%%'"
+bind C new-session -c "#{pane_current_path}"
+bind K kill-session
+bind P switch-client -p
+bind N switch-client -n
+bind -n M-Up switch-client -p
+bind -n M-Down switch-client -n
+
+# General
+set -g default-terminal "tmux-256color"
+# Forward Ctrl+punctuation (for example Neovim Ctrl+.) from modern terminals.
+set -s extended-keys on
+set -as terminal-features ",xterm*:extkeys"
+set -ag terminal-overrides ",*:RGB"
+set -g mouse on
+set -g base-index 1
+setw -g pane-base-index 1
+set -g renumber-windows on
+set -g history-limit 50000
+set -g escape-time 0
+set -g focus-events on
+set -g set-clipboard on
+set -g allow-passthrough on
+setw -g aggressive-resize on
+set -g detach-on-destroy off
+
+# Status bar
+set -g status-position top
+set -g status-interval 5
+set -g status-left-length 30
+set -g status-right-length 50
+set -g window-status-separator ""
+set -gw automatic-rename on
+set -gw automatic-rename-format '#{b:pane_current_path}'
+
+
+# Theme
+set -g status-style "bg=default,fg=default"
+set -g status-left "#[fg=black,bg=blue,bold] #S #[bg=default] "
+set -g status-right "#[fg=blue]#{?#{||:#{||:#{m:claude-nav*,#{client_key_table}},#{m:codex-*nav*,#{client_key_table}}},#{m:opencode-nav*,#{client_key_table}}},NAV ,}#{?pane_in_mode,COPY ,}#{?client_prefix,PREFIX ,}#[fg=brightblack]#h "
+set -g window-status-format "#[fg=brightblack] #I:#W "
+set -g window-status-current-format "#[fg=blue,bold] #I:#W "
+set -g pane-border-style "fg=brightblack"
+set -g pane-active-border-style "fg=blue"
+set -g message-style "bg=default,fg=blue"
+set -g message-command-style "bg=default,fg=blue"
+set -g mode-style "bg=blue,fg=black"
+setw -g clock-mode-colour blue
+
+# Copy-mode ek binding'ler
+bind -T copy-mode-vi V      send -X select-line
+bind -T copy-mode-vi C-v    send -X rectangle-toggle
+bind -T copy-mode-vi Y      send -X copy-line
+bind -T copy-mode-vi D      send -X copy-end-of-line
+bind -T copy-mode-vi 0      send -X start-of-line
+bind -T copy-mode-vi '$'    send -X end-of-line
+bind -T copy-mode-vi G      send -X history-bottom
+bind -T copy-mode-vi g      send -X history-top
+bind -T copy-mode-vi C-u    send -X halfpage-up
+bind -T copy-mode-vi C-d    send -X halfpage-down
+bind -T copy-mode-vi .      command-prompt -p "search:" "send -X search-forward '%%%'"
+bind -T copy-mode-vi n      send -X search-again
+bind -T copy-mode-vi N      send -X search-reverse
+
+# Nvim ile seamless panel navigasyon
+is_vim="ps -o state= -o comm= -t '#{pane_tty}' | grep -iqE '^[^TXZ ]+ +(\\S+\\/)?g?(view|l?n?vim?x?)(diff)?$'"
+bind -n C-h if-shell "$is_vim" "send C-h" "select-pane -L"
+bind -n C-j if-shell "$is_vim" "send C-j" "select-pane -D"
+bind -n C-k if-shell "$is_vim" "send C-k" "select-pane -U"
+bind -n C-l if-shell "$is_vim" "send C-l" "select-pane -R"
+
+
+# Enable OSC 52 clipboard forwarding for remote Neovim yanks.
+set -as terminal-features ",*:clipboard"
+
+# Tüm pane geçmişini (kitty'nin gördüğünden fazlasını) nvim pager'da aç; pane'de
+# nvim/vim çalışıyorsa C-n'i ona geçir (kendi scrollback davranışı için).
+bind -n C-n run-shell -b '~/.config/tmux/ctrl-n.sh "#{pane_id}" "#{client_name}"'
+
+# claude-nav: claude pane'inde C-n ile girilen "normal mod" (Neovide'daki terminal
+# normal mod map'lerinin karşılığı, ~/.config/nvim/lua/config/keymaps.lua TermOpen).
+# Insert'te C-u claude'un kill-line'ı kalsın diye scroll sadece bu modda:
+# C-d/C-u → PageDown/PageUp (claude halfPage scroll), gg/G → Ctrl+Home/Ctrl+End.
+# G sonrası Ctrl+F = app:redraw (~/.claude/keybindings.json): Ctrl+End >1 sayfa
+# atlayınca pane boş kalma bug'ı (upstream #71509) için.
+# Her tuş table'da kalmak için switch-client'ı tekrarlar; i/a/q/Escape çıkar.
+bind -T claude-nav C-d    send-keys PageDown \; switch-client -T claude-nav
+bind -T claude-nav C-u    send-keys PageUp \; switch-client -T claude-nav
+bind -T claude-nav j      send-keys PageDown \; switch-client -T claude-nav
+bind -T claude-nav k      send-keys PageUp \; switch-client -T claude-nav
+bind -T claude-nav g      switch-client -T claude-nav-g
+bind -T claude-nav-g g    send-keys C-Home \; switch-client -T claude-nav
+bind -T claude-nav G      send-keys C-End \; run-shell -b 'sleep 0.05; tmux send-keys -t "#{pane_id}" C-f' \; switch-client -T claude-nav
+# . (TR klavyede / yerinde) ve /: claude'un transcript modunu (Ctrl+o) açıp kendi
+# aramasını başlat. Konuşma alternate screen'de, tmux araması onu göremiyor.
+# Sonrası claude'da: Enter kabul, n/N sonraki/önceki, q/Esc çıkış.
+# Gecikmeli send-keys hedefli: hedefsiz olsa o an aktif başka pane'e gidebilir.
+bind -T claude-nav .      send-keys C-o \; run-shell -b 'sleep 0.05; tmux send-keys -t "#{pane_id}" /' \; switch-client -T root
+bind -T claude-nav /      send-keys C-o \; run-shell -b 'sleep 0.05; tmux send-keys -t "#{pane_id}" /' \; switch-client -T root
+bind -T claude-nav C-n    run-shell -b '~/.config/tmux/dump-scrollback.sh "#{pane_id}"'
+bind -T claude-nav i      switch-client -T root
+bind -T claude-nav a      switch-client -T root
+bind -T claude-nav q      switch-client -T root
+bind -T claude-nav Escape switch-client -T root
+
+# Codex native fullscreen transcript navigation. C-n enters this table;
+# input editing stays native until then. F3 opens a query input table; Enter accepts and enables n/N search navigation.
+# run-shell expands pane/client formats; send-keys target arguments do not.
+bind -T codex-nav C-u    run-shell '~/.config/tmux/codex-halfpage.sh "#{pane_id}" "#{client_name}" up'
+bind -T codex-nav C-d    run-shell '~/.config/tmux/codex-halfpage.sh "#{pane_id}" "#{client_name}" down'
+bind -T codex-nav j      run-shell 'tmux send-keys -t "#{pane_id}" PageDown \; switch-client -c "#{client_name}" -T codex-nav'
+bind -T codex-nav k      run-shell 'tmux send-keys -t "#{pane_id}" PageUp \; switch-client -c "#{client_name}" -T codex-nav'
+bind -T codex-nav g      run-shell 'tmux switch-client -c "#{client_name}" -T codex-nav-g'
+bind -T codex-nav-g g      run-shell 'tmux send-keys -t "#{pane_id}" C-Home \; switch-client -c "#{client_name}" -T codex-nav'
+bind -T codex-nav G      run-shell 'tmux send-keys -t "#{pane_id}" C-End \; switch-client -c "#{client_name}" -T codex-nav'
+bind -T codex-nav .      run-shell '~/.config/tmux/codex-search.sh "#{pane_id}" "#{client_name}" open'
+bind -T codex-nav /      run-shell '~/.config/tmux/codex-search.sh "#{pane_id}" "#{client_name}" open'
+bind -T codex-nav i      run-shell 'tmux switch-client -c "#{client_name}" -T root'
+bind -T codex-nav a      run-shell 'tmux switch-client -c "#{client_name}" -T root'
+bind -T codex-nav q      run-shell 'tmux switch-client -c "#{client_name}" -T root'
+bind -T codex-nav Escape run-shell 'tmux switch-client -c "#{client_name}" -T root'
+bind -T codex-nav-g Escape run-shell 'tmux switch-client -c "#{client_name}" -T root'
+
+# Query typing is native; Enter accepts it without closing the search panel.
+# send-keys without arguments forwards the actual triggering event (Any).
+bind -T codex-search-input Any send-keys \; run-shell 'tmux switch-client -c "#{client_name}" -T codex-search-input'
+bind -T codex-search-input Enter  run-shell '~/.config/tmux/codex-search.sh "#{pane_id}" "#{client_name}" accept'
+bind -T codex-search-input C-n    run-shell '~/.config/tmux/codex-search.sh "#{pane_id}" "#{client_name}" nav'
+bind -T codex-search-input Escape run-shell '~/.config/tmux/codex-search.sh "#{pane_id}" "#{client_name}" close'
+bind -T codex-search-input C-c    run-shell '~/.config/tmux/codex-search.sh "#{pane_id}" "#{client_name}" close'
+bind -T codex-search-nav n      run-shell '~/.config/tmux/codex-search.sh "#{pane_id}" "#{client_name}" next'
+bind -T codex-search-nav N      run-shell '~/.config/tmux/codex-search.sh "#{pane_id}" "#{client_name}" previous'
+bind -T codex-search-nav i      run-shell '~/.config/tmux/codex-search.sh "#{pane_id}" "#{client_name}" edit'
+bind -T codex-search-nav a      run-shell '~/.config/tmux/codex-search.sh "#{pane_id}" "#{client_name}" edit'
+bind -T codex-search-nav q      run-shell '~/.config/tmux/codex-search.sh "#{pane_id}" "#{client_name}" close'
+bind -T codex-search-nav Escape run-shell '~/.config/tmux/codex-search.sh "#{pane_id}" "#{client_name}" close'
+
+# opencode-nav: opencode TUI'de C-n ile girilen normal mod. opencode'da C-d
+# uygulamadan çıkar, Esc çalışan işi keser; bu yüzden ham tuş geçirilmez,
+# native session keybind'lerine çevrilir: half page Ctrl+Alt+U/D, page
+# PageUp/PageDown, ilk mesaj Alt+Home, son mesaj Ctrl+Alt+G.
+# opencode'da transcript araması yok; . ve / sadece bilgi verir.
+bind -T opencode-nav C-d    send-keys M-C-d \; switch-client -T opencode-nav
+bind -T opencode-nav C-u    send-keys M-C-u \; switch-client -T opencode-nav
+bind -T opencode-nav j      send-keys PageDown \; switch-client -T opencode-nav
+bind -T opencode-nav k      send-keys PageUp \; switch-client -T opencode-nav
+bind -T opencode-nav g      switch-client -T opencode-nav-g
+bind -T opencode-nav-g g    send-keys M-Home \; switch-client -T opencode-nav
+bind -T opencode-nav-g Escape switch-client -T root
+bind -T opencode-nav G      send-keys M-C-g \; switch-client -T opencode-nav
+bind -T opencode-nav .      display-message "opencode: transcript araması yok" \; switch-client -T opencode-nav
+bind -T opencode-nav /      display-message "opencode: transcript araması yok" \; switch-client -T opencode-nav
+bind -T opencode-nav C-n    run-shell -b '~/.config/tmux/dump-scrollback.sh "#{pane_id}"'
+bind -T opencode-nav i      switch-client -T root
+bind -T opencode-nav a      switch-client -T root
+bind -T opencode-nav q      switch-client -T root
+bind -T opencode-nav Escape switch-client -T root
