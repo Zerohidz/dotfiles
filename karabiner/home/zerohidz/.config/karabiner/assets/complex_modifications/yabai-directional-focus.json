@@ -1,0 +1,138 @@
+{
+  "title": "Yabai directional focus with application fallback",
+  "rules": [
+    {
+      "description": "Ctrl+H/J/K/L: focus neighboring yabai window or pass through",
+      "manipulators": [
+        {
+          "from": {
+            "key_code": "h",
+            "modifiers": {
+              "mandatory": [
+                "control"
+              ],
+              "optional": [
+                "caps_lock"
+              ]
+            }
+          },
+          "conditions": [
+            {
+              "type": "variable_if",
+              "name": "west_window",
+              "value": 1
+            },
+            {
+              "type": "frontmost_application_unless",
+              "bundle_identifiers": [
+                "^com\\.neovide\\.neovide$"
+              ]
+            }
+          ],
+          "to": [
+            {
+              "shell_command": "/opt/homebrew/bin/yabai -m window --focus west"
+            }
+          ],
+          "type": "basic"
+        },
+        {
+          "from": {
+            "key_code": "j",
+            "modifiers": {
+              "mandatory": [
+                "control"
+              ],
+              "optional": [
+                "caps_lock"
+              ]
+            }
+          },
+          "conditions": [
+            {
+              "type": "variable_if",
+              "name": "south_window",
+              "value": 1
+            },
+            {
+              "type": "frontmost_application_unless",
+              "bundle_identifiers": [
+                "^com\\.neovide\\.neovide$"
+              ]
+            }
+          ],
+          "to": [
+            {
+              "shell_command": "/opt/homebrew/bin/yabai -m window --focus south"
+            }
+          ],
+          "type": "basic"
+        },
+        {
+          "from": {
+            "key_code": "k",
+            "modifiers": {
+              "mandatory": [
+                "control"
+              ],
+              "optional": [
+                "caps_lock"
+              ]
+            }
+          },
+          "conditions": [
+            {
+              "type": "variable_if",
+              "name": "north_window",
+              "value": 1
+            },
+            {
+              "type": "frontmost_application_unless",
+              "bundle_identifiers": [
+                "^com\\.neovide\\.neovide$"
+              ]
+            }
+          ],
+          "to": [
+            {
+              "shell_command": "/opt/homebrew/bin/yabai -m window --focus north"
+            }
+          ],
+          "type": "basic"
+        },
+        {
+          "from": {
+            "key_code": "l",
+            "modifiers": {
+              "mandatory": [
+                "control"
+              ],
+              "optional": [
+                "caps_lock"
+              ]
+            }
+          },
+          "conditions": [
+            {
+              "type": "variable_if",
+              "name": "east_window",
+              "value": 1
+            },
+            {
+              "type": "frontmost_application_unless",
+              "bundle_identifiers": [
+                "^com\\.neovide\\.neovide$"
+              ]
+            }
+          ],
+          "to": [
+            {
+              "shell_command": "/opt/homebrew/bin/yabai -m window --focus east"
+            }
+          ],
+          "type": "basic"
+        }
+      ]
+    }
+  ]
+}

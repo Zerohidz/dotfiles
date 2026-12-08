@@ -1,0 +1,17 @@
+# Basic tiling setup; advanced scripting addition remains disabled.
+/opt/homebrew/bin/yabai -m config layout bsp
+/opt/homebrew/bin/yabai -m config window_gap 10
+/opt/homebrew/bin/yabai -m config top_padding 10
+/opt/homebrew/bin/yabai -m config bottom_padding 10
+/opt/homebrew/bin/yabai -m config left_padding 10
+/opt/homebrew/bin/yabai -m config right_padding 10
+/opt/homebrew/bin/yabai -m config mouse_follows_focus off
+
+# Ctrl+H (Karabiner) karari: "batiya gidilecek pencere var mi" bayragini guncel tut.
+# Bayrak 1 -> Karabiner yabai focus west calistirir; 0 -> tus uygulamaya native gecer
+# (yazi: hidden toggle). Script: ~/.config/yabai/west-flag.sh
+WEST_FLAG="$HOME/.config/yabai/west-flag.sh"
+for event in window_created window_destroyed window_focused window_moved window_resized window_minimized window_deminimized space_changed display_changed; do
+    /opt/homebrew/bin/yabai -m signal --add event="$event" action="$WEST_FLAG" label="west_flag_$event" 2>/dev/null
+done
+"$WEST_FLAG" >/dev/null 2>&1 &
