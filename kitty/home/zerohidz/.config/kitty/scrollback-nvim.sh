@@ -1,2 +1,2 @@
 #!/usr/bin/env bash
-exec nvim - -c 'set filetype=scrollback' -c 'source ~/.config/nvim/scrollback.vim'
+exec nvim - -c 'lua dofile(vim.fn.expand("~/.config/kitty/scrollback-colors.lua"))' -c 'source ~/.config/nvim/scrollback.vim'
