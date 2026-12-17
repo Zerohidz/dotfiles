@@ -23,13 +23,13 @@ if [[ "$action" == open ]]; then
 fi
 stored=$(tmux show-option -gqv "$state_key")
 if [[ -z "$identity" || "$active_pane" != "$pane_id" || "$stored" != "$client_name|$pane_id|$identity" ]]; then
-  # In particular never synthesize Enter into a replacement shell/process.
+  # Search navigation keys also have actions in the shell and composer.
   reset
   exit 0
 fi
 case "$action" in
   accept|nav) tmux switch-client -c "$client_name" -T codex-search-nav ;;
-  next) tmux send-keys -t "$pane_id" Enter; tmux switch-client -c "$client_name" -T codex-search-nav ;;
+  next) tmux send-keys -t "$pane_id" C-n; tmux switch-client -c "$client_name" -T codex-search-nav ;;
   previous) tmux send-keys -t "$pane_id" C-p; tmux switch-client -c "$client_name" -T codex-search-nav ;;
   edit) tmux switch-client -c "$client_name" -T codex-search-input ;;
   close) tmux send-keys -t "$pane_id" Escape; reset ;;

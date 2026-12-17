@@ -182,8 +182,7 @@ class TmuxPTY(unittest.TestCase):
                 status = run('display-message', '-p', '-c', target, '#{E:status-right}')
                 self.assertIn('NAV ', status)
                 pane = run('list-panes', '-t', 'qa', '-F', '#{pane_id}')
-                for key, expected in [(b'\x15', b'\x1b[5~'), (b'\x04', b'\x1b[6~'),
-                                      (b'j', b'\x1b[6~'), (b'k', b'\x1b[5~'),
+                for key, expected in [(b'j', b'\x1b[6~'), (b'k', b'\x1b[5~'),
                                       (b'gg', b'\x1b[1;5H'), (b'G', b'\x1b[1;5F')]:
                     offset = captured.stat().st_size
                     os.write(master, key)
@@ -193,7 +192,9 @@ class TmuxPTY(unittest.TestCase):
                 for height in (18, 42):
                     run('set-option', '-w', '-t', 'qa', 'window-size', 'manual')
                     run('resize-window', '-t', 'qa', '-y', str(height))
-                    for key, expected in [(b'\x15', b'\x1b[5~'), (b'\x04', b'\x1b[6~')]:
+                    width = int(run('display-message', '-p', '-t', pane, '#{pane_width}'))
+                    for key, button in [(b'\x15', 64), (b'\x04', 65)]:
+                        expected = f'\x1b[<{button};{width // 2};{height // 3}M'.encode() * (height // 6)
                         offset = captured.stat().st_size
                         os.write(master, key)
                         wait_for(lambda: captured.stat().st_size >= offset + len(expected))
@@ -215,7 +216,7 @@ class TmuxPTY(unittest.TestCase):
                     press(b'\r', b'', 'codex-search-nav')
                     status = run('display-message', '-p', '-c', target, '#{E:status-right}')
                     self.assertIn('NAV ', status)
-                    press(b'n', b'\r', 'codex-search-nav')
+                    press(b'n', b'\x0e', 'codex-search-nav')
                     press(b'N', b'\x10', 'codex-search-nav')
                     press(b'i', b'', 'codex-search-input')
                     press(b'nN', b'nN', 'codex-search-input')
@@ -230,8 +231,8 @@ class TmuxPTY(unittest.TestCase):
                     press(b'q', b'\x1b', 'root')
                     os.write(master, b'\x0e')
                     wait_for(lambda: table() == 'codex-nav')
-                # A client key table survives pane changes: do not synthesize
-                # Enter into another pane, a replacement Codex, or a new shell.
+                # A client key table survives pane changes. Verify navigation
+                # stays scoped to the original pane and process.
                 press(b'.', b'\x1bOR', 'codex-search-input')
                 press(b'\r', b'', 'codex-search-nav')
                 original = run('display-message', '-p', '-c', target, '#{pane_id}')
