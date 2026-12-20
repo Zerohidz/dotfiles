@@ -4,7 +4,7 @@
     "layout": {
       "center": [
         {
-          "format": "ddd d MMM HH:mm",
+          "format": "dddd HH:mm",
           "formatAlt": "d MMMM 'W'ww yyyy",
           "id": "omarchy.clock",
           "verticalFormat": "HH\n—\nmm"
@@ -13,13 +13,34 @@
       "centerBegin": [
         {
           "id": "omarchy.indicators"
-        },
-        {
-          "id": "omarchy.elsewhen",
-          "zones": "Istanbul|Europe/Istanbul, Tokyo|Asia/Tokyo"
         }
       ],
       "centerEnd": [
+        {
+          "id": "omarchy.elsewhen",
+          "cities": [
+            {
+              "name": "Istanbul",
+              "zone": "Europe/Istanbul"
+            },
+            {
+              "name": "Tokyo",
+              "zone": "Asia/Tokyo"
+            },
+            {
+              "name": "Los Angeles",
+              "zone": "America/Los_Angeles"
+            },
+            {
+              "name": "New York",
+              "zone": "America/New_York"
+            },
+            {
+              "name": "London",
+              "zone": "Europe/London"
+            }
+          ]
+        },
         {
           "id": "omarchy.weather"
         },
@@ -37,16 +58,10 @@
       ],
       "right": [
         {
-          "hidden": [
-            "CopyQ_copyq"
-          ],
           "id": "omarchy.tray"
         },
         {
-          "id": "io.github.qempexe.plume"
-        },
-        {
-          "id": "io.github.randazraik.xray"
+          "id": "omarchy.camera"
         },
         {
           "id": "omarchy.keyboard-layout"
@@ -58,13 +73,13 @@
           "id": "omarchy.bluetooth"
         },
         {
-          "id": "omarchy.network"
-        },
-        {
           "id": "omarchy.mv7plus"
         },
         {
           "id": "omarchy.audio"
+        },
+        {
+          "id": "omarchy.network"
         },
         {
           "id": "omarchy.monitor"
@@ -77,43 +92,25 @@
     },
     "position": "bottom"
   },
-  "cloneSourceRestores": [
-    "io.github.sirjul1337.lock-explorer",
-    "io.github.mtolhuys.theme-manager"
-  ],
-  "disabledPlugins": [
-    "omarchy.lock",
-    "omarchy.image-picker"
-  ],
   "dock": {
-    "autohide": true
+    "background": "auto",
+    "pinned": [
+      "folio",
+      "omarchy-browser",
+      "omarchy-terminal",
+      "omarchy-agent",
+      "omacalc",
+      "omawrite",
+      "cliamp",
+      "Game Vibes"
+    ],
+    "position": "bottom",
+    "visibility": "off"
   },
   "idle": {
     "lock": 300,
-    "screensaver": 0
+    "screensaver": 150
   },
-  "plugins": [
-    {
-      "id": "io.github.rmc507.omaread"
-    },
-    {
-      "design": "receipt",
-      "id": "io.github.sirjul1337.lock-explorer",
-      "openAs": "panel",
-      "tourSeen": true
-    },
-    {
-      "id": "io.github.mtolhuys.theme-manager"
-    },
-    {
-      "id": "birdseye.window-overview"
-    },
-    {
-      "id": "io.github.idr4n.clipboard-plus"
-    },
-    {
-      "id": "tenzin.live-wallpaper"
-    }
-  ],
+  "plugins": [],
   "version": 1
 }

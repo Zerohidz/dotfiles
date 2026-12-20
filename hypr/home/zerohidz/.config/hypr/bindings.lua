@@ -38,6 +38,10 @@ o.bind("SUPER + SHIFT + F", "File Manager", "uwsm-app -- xdg-terminal-exec yazi"
 hl.unbind("SUPER + SHIFT + N")
 o.bind("SUPER + SHIFT + N", "Editor", { launch = "neovide" })
 
+-- Claude Code (varsayılan HEY Calendar yerine)
+hl.unbind("SUPER + SHIFT + C")
+o.bind("SUPER + SHIFT + C", "Claude Code", "uwsm-app -- omarchy-agent --agent claude --app-id=org.omarchy.claude")
+
 -- Klavye modu değiştirme
 hl.unbind("SUPER + U")
 o.bind("SUPER + U", "Klavye düzeni değiştir", "hyprctl switchxkblayout all next")

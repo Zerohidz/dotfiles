@@ -92,3 +92,11 @@ hl.device({
 	name = "asuf1204:00-2808:0104-touchpad",
 	sensitivity = 0,
 })
+
+-- natural_scroll ile aynı yön: sola kaydır → sonraki workspace, sağa → önceki.
+-- Omarchy varsayılanı (default/hypr/gestures.lua) tersi; aynı parmak+yön ikinci
+-- kez tanımlanamadığı için önce unset gerekiyor.
+hl.gesture({ fingers = 3, direction = "left", action = "unset" })
+hl.gesture({ fingers = 3, direction = "right", action = "unset" })
+hl.gesture({ fingers = 3, direction = "left", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r+1" })) end })
+hl.gesture({ fingers = 3, direction = "right", action = function() hl.dispatch(hl.dsp.focus({ workspace = "r-1" })) end })
