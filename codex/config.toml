@@ -1,0 +1,36 @@
+# Taşınabilir ayarları mevcut ~/.codex/config.toml dosyasına ekle.
+show_raw_agent_reasoning = false
+hide_agent_reasoning = true
+model = "gpt-6.2-sol"
+model_verbosity = "low"
+model_reasoning_effort = "medium"
+model_auto_compact_token_limit = 200000
+service_tier = "default"
+
+[tui]
+terminal_title = ["project-name", "thread"]
+sidebar_width_percent = 65
+
+[desktop]
+conversationDetailMode = "STEPS_PROSE"
+ambient-suggestions-enabled = false
+sansFontSize = 16
+pagesFontSize = 16
+codeFontSize = 13
+code-review-github-link-target = "github"
+open-link-in-target-preference = "external-browser"
+open-local-url-in-target-preference = "external-browser"
+
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 4
+
+[mcp_servers.codegraph]
+command = "codegraph"
+args = ["serve", "--mcp"]
+startup_timeout_sec = 120
+
+[mcp_servers.playwright]
+command = "playwright-mcp"
+args = ["--headless", "--browser", "chromium"]
+startup_timeout_sec = 120

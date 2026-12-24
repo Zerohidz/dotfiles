@@ -64,7 +64,7 @@ if ((!PKGS && !EXTRAS && !SYSTEM && !CHECK && !ADOPT && ${#SELECTED[@]} == 0)); 
 fi
 
 # Paketler: <paket>/home/zerohidz/<$HOME'a göre yol>. "zerohidz" kullanıcı adı değil, staging kökü.
-COMMON=(shell kitty tmux yazi chawan neovide opencode)
+COMMON=(shell kitty tmux yazi chawan neovide opencode codex)
 LINUX_ONLY=(hypr autoupdate omarchy bin scripts)
 SYSTEM_PACKAGES=(iwd) # <paket>/etc/..., hedef /
 

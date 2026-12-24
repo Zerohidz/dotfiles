@@ -83,6 +83,7 @@ Omarchy ve bazı programlar ayar dosyasını yeni dosya yazıp taşıyarak kayde
 | omarchy | Linux | bar/shell (`shell.json`: açık eklentiler, bar düzeni), idle/kilit süreleri (`sandman.json`, `shell.json` idle), bar görünüm toggle'ları (`~/.local/state/omarchy/toggles`), varsayılan terminal (`xdg-terminals.list`), kendi temaların (hackerspace, haikyuu, konya-hackerspace) |
 | neovide | ikisi | `config.toml` (Windows'ta install.ps1 bağlar) |
 | opencode | ikisi | `cli.json`, `AGENTS.md`, agent ve komut tanımları, TUI eklentisi. Yerel `opencode.jsonc`, `service.json`, sertifikalar ve `agent-setup` skill bağlantıları ayrı tutulur. |
+| codex | ikisi | `AGENTS.md` ve agent tanımları. Taşınabilir `config.toml` ve `hooks.json` kopyaları `codex/` altında. |
 | autoupdate | Linux | haftalık `omarchy update` hatırlatıcısı (systemd user timer) |
 | bin | Linux | `~/.local/bin` kişisel betikleri (claude-pro, animecix, ...) |
 | scripts | Linux | `~/Scripts`, `~/scripts` (API anahtarı taşıyan `deepseek` ve `glm` repoda değil) |
@@ -91,3 +92,5 @@ Omarchy ve bazı programlar ayar dosyasını yeni dosya yazıp taşıyarak kayde
 Klavye düzeni (kanata) ayrı repoda: [kanata-setup](https://github.com/Zerohidz/kanata-setup), Windows kurulumu da orada.
 
 Tek paket: `./install.sh kitty tmux`. Elle: `stow --dir=<paket>/home --target="$HOME" zerohidz`.
+
+Codex ayarlarını geri yüklemek için `codex/config.toml` içeriğini mevcut `~/.codex/config.toml` dosyasıyla birleştir. CodeGraph ve Playwright MCP komutları PATH üzerinde bulunmalı. `codex/hooks.json` kopyası RTK ve `agent-setup` betiklerini gerektirir. Kimlik bilgileri, yerel güven ve izin kayıtları, makineye özel sağlayıcılar, skill bağlantıları ve oturum verileri yerelde tutulur.
