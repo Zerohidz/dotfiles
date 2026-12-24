@@ -1,0 +1,39 @@
+// Taşınabilir ayarları mevcut ~/.config/opencode/opencode.jsonc dosyasına ekle.
+{
+  "$schema": "https://opencode.ai/config.json",
+  "default_agent": "tech-lead",
+  "mcp": {
+    "codegraph": {
+      "type": "local",
+      "command": [
+        "{env:HOME}/.local/share/agent-setup/bin/codegraph",
+        "serve",
+        "--mcp"
+      ],
+      "enabled": true
+    },
+    "playwright": {
+      "type": "local",
+      "command": [
+        "{env:HOME}/.local/share/agent-setup/bin/playwright-mcp",
+        "--headless",
+        "--browser",
+        "chromium"
+      ],
+      "enabled": true
+    }
+  },
+  "permission": {
+    "bash": {
+      "sudo *": "deny"
+    }
+  },
+  "instructions": [
+    ".codex/AGENTS.md",
+    ".opencode/AGENTS.md",
+    ".opencode/docs/AGENT_BEHAVIOUR.md"
+  ],
+  "plugins": [
+    "file://{env:HOME}/.local/share/agent-setup/plugins/opencode"
+  ]
+}

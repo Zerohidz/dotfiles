@@ -1,4 +1,7 @@
 /home/zerohidz/.codex/*
 !/home/zerohidz/.codex/AGENTS.md
 !/home/zerohidz/.codex/agents/
+!/home/zerohidz/.codex/skills/
+!/home/zerohidz/.codex/RTK.md
+!/home/zerohidz/.codex/keybindings.json
 /auth.json

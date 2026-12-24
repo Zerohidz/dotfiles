@@ -1,0 +1,5 @@
+#!/bin/sh
+if [ -d /opt/homebrew/opt/node@22/bin ]; then
+    export PATH="/opt/homebrew/opt/node@22/bin:$PATH"
+fi
+exec "$HOME/.local/share/agent-setup/tools/node_modules/.bin/playwright-mcp" "$@"

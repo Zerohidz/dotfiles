@@ -82,8 +82,9 @@ Omarchy ve bazı programlar ayar dosyasını yeni dosya yazıp taşıyarak kayde
 | hypr | Linux | `hyprland.lua`, `bindings.lua`, `input.lua`, `looknfeel.lua`, `autostart.lua` (`monitors.lua` yok; `bindings.conf` eski, stow'lanmaz) |
 | omarchy | Linux | bar/shell (`shell.json`: açık eklentiler, bar düzeni), idle/kilit süreleri (`sandman.json`, `shell.json` idle), bar görünüm toggle'ları (`~/.local/state/omarchy/toggles`), varsayılan terminal (`xdg-terminals.list`), kendi temaların (hackerspace, haikyuu, konya-hackerspace) |
 | neovide | ikisi | `config.toml` (Windows'ta install.ps1 bağlar) |
-| opencode | ikisi | `cli.json`, `AGENTS.md`, agent ve komut tanımları, TUI eklentisi. Yerel `opencode.jsonc`, `service.json`, sertifikalar ve `agent-setup` skill bağlantıları ayrı tutulur. |
-| codex | ikisi | `AGENTS.md` ve agent tanımları. Taşınabilir `config.toml` ve `hooks.json` kopyaları `codex/` altında. |
+| agent-setup | ikisi | Ortak skill kaynakları, hook betikleri, OpenCode eklentisi ve MCP bağımlılıkları |
+| opencode | ikisi | `cli.json`, `AGENTS.md`, agent ve komut tanımları, skill bağlantıları ve TUI eklentisi |
+| codex | ikisi | `AGENTS.md`, `RTK.md`, tuş atamaları, agent tanımları ve skill bağlantıları |
 | autoupdate | Linux | haftalık `omarchy update` hatırlatıcısı (systemd user timer) |
 | bin | Linux | `~/.local/bin` kişisel betikleri (claude-pro, animecix, ...) |
 | scripts | Linux | `~/Scripts`, `~/scripts` (API anahtarı taşıyan `deepseek` ve `glm` repoda değil) |
@@ -93,4 +94,10 @@ Klavye düzeni (kanata) ayrı repoda: [kanata-setup](https://github.com/Zerohidz
 
 Tek paket: `./install.sh kitty tmux`. Elle: `stow --dir=<paket>/home --target="$HOME" zerohidz`.
 
-Codex ayarlarını geri yüklemek için `codex/config.toml` içeriğini mevcut `~/.codex/config.toml` dosyasıyla birleştir. CodeGraph ve Playwright MCP komutları PATH üzerinde bulunmalı. `codex/hooks.json` kopyası RTK ve `agent-setup` betiklerini gerektirir. Kimlik bilgileri, yerel güven ve izin kayıtları, makineye özel sağlayıcılar, skill bağlantıları ve oturum verileri yerelde tutulur.
+## Codex ve OpenCode
+
+`./install.sh agent-setup codex opencode` ile ortak skill ve hook kaynaklarını, iki aracın agent tanımlarını ve arayüz ayarlarını bağla. MCP bağımlılıklarını kurmak için `npm ci --prefix "$HOME/.local/share/agent-setup/tools"` çalıştır. Codex için `$HOME/.local/share/agent-setup/bin` PATH üzerinde olmalı.
+
+`codex/config.toml` ve `opencode/opencode.jsonc` içindeki taşınabilir ayarları mevcut kullanıcı dosyalarıyla birleştir. `codex/hooks.json` kopyası RTK ve `agent-setup` betiklerini kullanır. Mevcut hook ayarlarına birleştirip Codex'te gözden geçir.
+
+Kimlik bilgileri, özel sağlayıcı ve sertifika ayarları, yerel güven ve izin kayıtları, kurulu sistem eklentileri, kişisel bellek ve oturum verileri yerelde tutulur.

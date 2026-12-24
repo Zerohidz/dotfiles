@@ -7,6 +7,8 @@ model_reasoning_effort = "medium"
 model_auto_compact_token_limit = 200000
 service_tier = "default"
 
+developer_instructions = "Varsayılan olarak kısa yanıt ver; sonuç ve gerekli sonraki adımı 1–3 cümlede anlat. Kullanıcı ayrıntı istediğinde gerektiği kadar açıkla. Ara güncellemeleri kısa tut. Uzun komut, log, JSON ve dosya içeriklerini çıktıya dökme; dosyaya kaydet, yalnız gerekli dar bölümü oku ve kısa doğrulama özeti göster."
+
 [tui]
 terminal_title = ["project-name", "thread"]
 sidebar_width_percent = 65
@@ -34,3 +36,50 @@ startup_timeout_sec = 120
 command = "playwright-mcp"
 args = ["--headless", "--browser", "chromium"]
 startup_timeout_sec = 120
+
+# Eklentiler, ilgili marketplace kurulduğunda etkinleşir.
+
+[plugins."codex-app-tools@openai-bundled"]
+enabled = true
+
+[plugins."browser@openai-bundled"]
+enabled = true
+
+[plugins."unified-computer-use@openai-bundled"]
+enabled = true
+
+[plugins."visualize@openai-bundled"]
+enabled = true
+
+[plugins."computer-use@openai-bundled"]
+enabled = true
+
+[plugins."documents@openai-primary-runtime"]
+enabled = true
+
+[plugins."pdf@openai-primary-runtime"]
+enabled = true
+
+[plugins."spreadsheets@openai-primary-runtime"]
+enabled = true
+
+[plugins."presentations@openai-primary-runtime"]
+enabled = true
+
+[plugins."template-creator@openai-primary-runtime"]
+enabled = true
+
+[plugins."jdtls-lsp@claude-plugins-official"]
+enabled = true
+
+[plugins."lua-lsp@claude-plugins-official"]
+enabled = true
+
+[plugins."pyright-lsp@claude-plugins-official"]
+enabled = true
+
+[plugins."chrome@openai-bundled"]
+enabled = true
+
+[plugins."plan@openai-bundled"]
+enabled = true
