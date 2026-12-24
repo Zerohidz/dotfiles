@@ -1,0 +1,7 @@
+home/zerohidz/.config/opencode/opencode.jsonc
+home/zerohidz/.config/opencode/service.json
+home/zerohidz/.config/opencode/certs/
+home/zerohidz/.config/opencode/node_modules/
+home/zerohidz/.config/opencode/package.json
+home/zerohidz/.config/opencode/package-lock.json
+home/zerohidz/.config/opencode/bun.lock*

@@ -82,6 +82,7 @@ Omarchy ve bazı programlar ayar dosyasını yeni dosya yazıp taşıyarak kayde
 | hypr | Linux | `hyprland.lua`, `bindings.lua`, `input.lua`, `looknfeel.lua`, `autostart.lua` (`monitors.lua` yok; `bindings.conf` eski, stow'lanmaz) |
 | omarchy | Linux | bar/shell (`shell.json`: açık eklentiler, bar düzeni), idle/kilit süreleri (`sandman.json`, `shell.json` idle), bar görünüm toggle'ları (`~/.local/state/omarchy/toggles`), varsayılan terminal (`xdg-terminals.list`), kendi temaların (hackerspace, haikyuu, konya-hackerspace) |
 | neovide | ikisi | `config.toml` (Windows'ta install.ps1 bağlar) |
+| opencode | ikisi | `cli.json`, `AGENTS.md`, agent ve komut tanımları, TUI eklentisi. Yerel `opencode.jsonc`, `service.json`, sertifikalar ve `agent-setup` skill bağlantıları ayrı tutulur. |
 | autoupdate | Linux | haftalık `omarchy update` hatırlatıcısı (systemd user timer) |
 | bin | Linux | `~/.local/bin` kişisel betikleri (claude-pro, animecix, ...) |
 | scripts | Linux | `~/Scripts`, `~/scripts` (API anahtarı taşıyan `deepseek` ve `glm` repoda değil) |

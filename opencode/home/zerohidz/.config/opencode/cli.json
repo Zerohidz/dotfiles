@@ -1,0 +1,77 @@
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "session": {
+    "verbosity": "low",
+    "permissions": "autoaccept",
+    "sidebar": "auto"
+  },
+  "tabs": {
+    "mode": "auto"
+  },
+  "keybinds": {
+    "app.exit": "ctrl+x q",
+    "session.interrupt": "ctrl+c",
+    "prompt.clear": "escape",
+    "session.tab.next": "ctrl+tab,alt+down",
+    "session.tab.previous": "ctrl+shift+tab,alt+up"
+  },
+  "plugins": [
+    {
+      "package": "@leohenon/opencode-vim-plugin@beta",
+      "options": {
+        "enabled": true,
+        "indicator": true,
+        "vim_enter_submit": false,
+        "vim_insert_after_submit": false,
+        "vim_system_clipboard_register": true,
+        "vim_langmap": {
+          "ı": "i",
+          "i": "'",
+          "ş": ";",
+          "ğ": "[",
+          "ü": "]",
+          "ö": ",",
+          "ç": ".",
+          "İ": "\"",
+          "Ş": ":",
+          "Ğ": "{",
+          "Ü": "}",
+          "Ö": "<",
+          "Ç": ">",
+          ".": ";",
+          ",": "\\",
+          ";": "|"
+        },
+        "normal_keybinds": {
+          "shift+h": "session.tab.previous",
+          "shift+l": "session.tab.next",
+          "shift+j": "session.line.down",
+          "shift+k": "session.line.up",
+          "space n": "session.new",
+          "space w": "session.tab.close",
+          "space l": "session.list",
+          "space y": "messages.copy",
+          "space g": "session.timeline",
+          "space b": "session.sidebar.toggle",
+          "space t": "terminal.toggle",
+          "space s": "opencode.status",
+          "space x": "session.export",
+          "space e": "prompt.editor",
+          "space return": "prompt.queue",
+          "space 1": "session.tab.select.1",
+          "space 2": "session.tab.select.2",
+          "space 3": "session.tab.select.3",
+          "space 4": "session.tab.select.4",
+          "space 5": "session.tab.select.5",
+          "space 6": "session.tab.select.6",
+          "space 7": "session.tab.select.7",
+          "space 8": "session.tab.select.8",
+          "space 9": "session.tab.select.9"
+        }
+      }
+    }
+  ],
+  "debug": {
+    "devtools": false
+  }
+}
