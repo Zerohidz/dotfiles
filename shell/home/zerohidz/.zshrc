@@ -60,6 +60,8 @@ unalias codex 2>/dev/null
 alias c='codex'
 alias oc='opencode'
 alias ff='fzf'
+alias agy='agy --dangerously-skip-permissions'
+
 function wi {
   command wikit "$@" --link
 }

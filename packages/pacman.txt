@@ -4,6 +4,7 @@
 1password-cli
 7zip
 android-tools
+antigravity-cli
 aspnet-runtime
 audacity
 bambustudio-bin
@@ -21,7 +22,6 @@ cowsay
 dbeaver
 ddgr
 discord
-dotnet-runtime-10.0
 dotnet-sdk
 dotnet-targeting-pack
 ex-vi-compat
@@ -33,12 +33,14 @@ github-copilot-cli
 godot
 gram
 hermes-desktop
+hex-bin
 hub
 jdk17-openjdk
 jdk25-openjdk
 jdk-openjdk
 just
 kdenlive
+kicad
 kitty
 latex2html
 lazydocker
@@ -54,6 +56,7 @@ moonlight-qt
 mpv
 nasm
 noto-fonts-cjk
+nvidia-open
 obs-studio
 openai-codex
 opencode
@@ -68,9 +71,11 @@ rclone
 ripgrep-all
 rqbit
 rust
+rust-src
 signal-desktop
 solaar
 spotify
+sqlitebrowser
 steam
 stow
 sublime-text-4
@@ -79,6 +84,8 @@ ttf-cascadia-mono-nerd
 ttf-ia-writer
 typora
 udiskie
+uwsm
+visidata
 vlc
 vlc-plugin-ffmpeg
 wget

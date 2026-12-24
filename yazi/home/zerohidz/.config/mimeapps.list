@@ -70,6 +70,8 @@ application/vnd.openxmlformats-officedocument.spreadsheetml.sheet=libreoffice-ca
 application/vnd.openxmlformats-officedocument.wordprocessingml.document=libreoffice-writer.desktop
 application/vnd.openxmlformats-officedocument.presentationml.presentation=libreoffice-impress.desktop
 x-scheme-handler/pordaai=pordaai.desktop
+x-scheme-handler/curseforge=curseforge.desktop
+x-scheme-handler/cfauth=curseforge.desktop
 
 [Added Associations]
 application/x-desktop=codium.desktop;nvim.desktop;
@@ -77,3 +79,5 @@ text/markdown=codium.desktop;
 application/x-zerosize=nvim.desktop;
 application/json=neovide.desktop;
 text/x-csharp=neovide.desktop;
+x-scheme-handler/curseforge=curseforge.desktop;
+x-scheme-handler/cfauth=curseforge.desktop;
